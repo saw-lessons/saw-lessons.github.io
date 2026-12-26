@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en-CA"><head><meta charset="utf-8">
+<title>Hold the saw</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>@font-face{font-family:"Big Shoulders Display";src:url(../fonts/big-shoulders-display-latin-800-normal.woff2) format("woff2");font-weight:800;font-display:swap}@font-face{font-family:Barlow;src:url(../fonts/barlow-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}@font-face{font-family:Barlow;src:url(../fonts/barlow-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}</style>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eceeee,#1d2023);--bg2:light-dark(#d7dddf,#2a2f33);--line:light-dark(#aab4ba,#4a535a);--text:light-dark(#15181a,#f1f3f4);--soft:light-dark(#414a50,#c3ccd1);--card:light-dark(#fff,#33393e);--link:light-dark(#8f1f0f,#ffe7a3);--rust:#b32a17;--spark:#ffe7a3;--ink:#15181a;--wood:#d9902f;--leg:light-dark(#4d5a64,#8b99a3);--strap:light-dark(#0d7a43,#4fd48a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:12px}
+body{margin:0;background:var(--bg);color:var(--text);font:500 18px/1.4 Barlow,"Segoe UI",Roboto,system-ui,sans-serif;overflow-x:clip;overflow-wrap:break-word}
+h1,h2,h3{font:800 24px/1.02 "Big Shoulders Display","Arial Narrow",Impact,sans-serif;margin:0 0 12px;text-wrap:balance}
+h1{font-size:clamp(40px,8vw,68px)}h2{font-size:clamp(32px,5vw,46px)}
+p{margin:0 0 12px;max-width:60ch}a{color:var(--link);font-weight:700;text-underline-offset:3px}
+.band{padding:clamp(22px,3.4vw,44px) max(4vw,16px)}.in{max-width:1100px;margin:auto}
+.alt{background:var(--bg2)}
+header{background:var(--rust);color:#fff;padding-bottom:0!important}
+header .in{display:grid;grid-template-columns:minmax(0,1fr) clamp(130px,30vw,300px);gap:8px 20px;align-items:end}
+header img{width:100%;height:auto;display:block}header p{font-size:clamp(18px,2.6vw,22px)}
+nav{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:20px}
+nav a,button,.btn{font:700 18px/1.15 Barlow,"Segoe UI",sans-serif;min-height:48px;padding:10px 16px;border:0;border-radius:4px;cursor:pointer;color:var(--ink);background:linear-gradient(#dde3e6,#b8c1c6);box-shadow:inset 0 -3px #7e8a91;text-decoration:none;display:inline-flex;align-items:center}
+nav a:first-child{background:var(--spark);box-shadow:inset 0 -3px #dfa955}
+.tag{display:inline-block;background:var(--spark);color:var(--ink);font-weight:700;padding:4px 10px;border-radius:4px;margin:0 0 10px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px 32px;align-items:start;margin-bottom:18px}
+.do{list-style:none;margin:0 0 14px;padding:0;font-size:clamp(20px,2.6vw,24px);font-weight:700;line-height:1.25}
+.do li{padding:12px 0;border-top:2px solid var(--line)}.do li:last-child{border-bottom:2px solid var(--line)}
+.warn{background:var(--rust);color:#fff;border-radius:6px;padding:12px 14px;font-weight:700}
+figure{margin:0}figure img{display:block;width:100%;height:auto;border-radius:6px}
+.tall{max-width:340px;margin-inline:auto}.pics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:16px;align-items:start}
+figcaption{font-size:14px;line-height:1.35;color:var(--soft);padding-top:6px}figcaption a{font-weight:500}
+.clips{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:10px;margin:0 0 14px}
+.clip{display:grid;grid-template-columns:76px minmax(0,1fr);background:var(--card);color:var(--text);border-radius:6px;overflow:hidden;text-decoration:none;font-weight:500;line-height:1.25}
+.clip>span{padding:12px 14px;display:block}.clip small{display:block;font-size:15px;color:var(--soft);padding-top:3px}.clip i{font-style:normal;font-weight:700}
+.tm{background:var(--rust);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:18px}
+.tm::before{content:"";border-left:18px solid var(--spark);border-block:11px solid transparent}
+svg.dia{display:block;width:100%;max-width:400px;height:auto;margin:auto}svg text{font:700 17px Barlow,"Segoe UI",sans-serif;fill:var(--text)}
+details{border-top:2px solid var(--line)}summary{cursor:pointer;font-weight:700;min-height:48px;padding:12px 0}
+.vs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px 32px}
+ul.s{padding-left:20px;margin:0 0 12px}ul.s li{margin-bottom:8px}
+:focus-visible{outline:3px solid var(--link);outline-offset:3px}header :focus-visible{outline-color:var(--spark)}
+</style></head><body>
+<header class="band"><div class="in">
+<div><h1>Hold the saw</h1><p>Start sitting. Your legs hold it, and one leg can make the wobble. Stand up later.</p><p>This is for right hands. Left-handed? Flip it all.</p>
+<nav aria-label="Ways to hold it"><a href="#sit">Sit</a><a href="#practise">Practise</a><a href="#hook">Hook</a><a href="#stand">Stand</a><a href="#straps">Straps</a><a href="#stands">Stands</a></nav></div>
+<img src="player.svg" alt="Drawing of a player sitting on a chair and bowing a saw">
+</div></header>
+<main>
+<section class="band" id="sit"><div class="in"><span class="tag">Try this one first</span><h2>Sit, handle between your legs</h2>
+<div class="two"><div><ul class="do"><li>Sit near the front of the chair.</li><li>Handle just behind your knees, tucked under your right thigh.</li><li>Teeth toward you.</li><li>Right heel up. That leg makes the wobble.</li></ul>
+<p class="warn">Keep the blade off your legs. Most players say it kills the low notes.</p><button data-read>Read it to me</button></div>
+<div><figure><img src="fig05-sit-thighs.jpg" width="462" height="328" alt="Close up: a saw handle held between two thighs. The top thigh lies over the handle, and the teeth face the player."><figcaption>Looking down at your own lap. Photo: Judd Holland, <a href="#credit">The Singing Blade</a>, figure 5.</figcaption></figure></div></div>
+<div class="clips"><a class="clip" href="https://www.youtube.com/watch?v=9q2CrsL4G6o&amp;t=153s"><b class="tm">2:33</b><span><b>Handle between the knees, sharp side in</b><small>Brigid Kaelin</small><small>Stop at 2:48</small></span></a><a class="clip" href="https://www.youtube.com/watch?v=1NNsiphWcgw&amp;t=208s"><b class="tm">3:28</b><span><b>Left knee HIGH, right knee low, right heel up</b><small>Jean-Claude Welche <i>French</i></small><small>Stop at 4:47</small></span></a><a class="clip" href="https://www.youtube.com/watch?v=L27tKwyu9_k&amp;t=390s"><b class="tm">6:30</b><span><b>It slips, so squeeze with your thighs</b><small>The Saw Lady teaches Rob</small><small>Stop at 6:48</small></span></a></div>
+<details><summary>4 more people showing it</summary><div class="clips"><a class="clip" href="https://www.youtube.com/watch?v=QtnN3U7Qhmc&amp;t=119s"><b class="tm">1:59</b><span><b>Front of the chair, right foot back on its toes</b><small>Andrea Vettori <i>Italian</i></small><small>Stop at 2:51</small></span></a><a class="clip" href="https://www.youtube.com/watch?v=IdqjBYobazw&amp;t=143s"><b class="tm">2:23</b><span><b>Handle held firm, so it can’t drop</b><small>Gilles Bouchayer, saw maker <i>French</i></small><small>Stop at 2:55</small></span></a><a class="clip" href="https://www.youtube.com/watch?v=s_-k8k9zfzE&amp;t=79s"><b class="tm">1:19</b><span><b>Teeth toward you. Mind the teeth</b><small>Perol, a school-supply shop, a beginner <i>Japanese</i></small><small>Stop at 1:45</small></span></a><a class="clip" href="https://www.youtube.com/watch?v=Pg5hygT7e0c&amp;t=107s"><b class="tm">1:47</b><span><b>A bit of wood stops it slipping on the leg</b><small>Gonzalo Munoz <i>Spanish</i></small><small>Stop at 2:04</small></span></a></div></details>
+<details><summary>See the drawing</summary><img src="sitting.svg" width="1000" height="1000" style="width:100%;max-width:460px;height:auto;display:block" alt="Drawing: sitting near the front of the chair, handle under one thigh, teeth toward you, left hand at the tip"></details>
+</div></section>
+
+<section class="band alt" id="practise"><div class="in"><h2>Practise going in at the right angle</h2>
+<div class="two"><div><ul class="do"><li>Slide the handle in, under your right thigh.</li><li>Slope the saw up, about halfway between flat and straight up.</li><li>Bend it one way. Use the weight of your arm, not your wrist.</li><li>Bend the tip back a little. That’s the S.</li><li>Tap it with a pencil. Does it ring?</li><li>Ease it back, and let your legs relax too.</li><li>Take it out. Do it all again.</li></ul>
+<button data-read>Read it to me</button></div>
+<figure><svg class="dia" viewBox="0 0 340 290" role="img" aria-label="Seen from the front: the saw handle sits at the player’s right thigh and the blade slopes up at about 45 degrees toward the left hand.">
+<rect x="172" y="196" width="78" height="56" rx="28" fill="var(--leg)"/>
+<path d="M98 224H300" stroke="var(--text)" stroke-width="3" stroke-dasharray="6 8"/>
+<path d="M104 196L282 28L290 38L128 220Z" fill="var(--soft)"/>
+<path d="M82 212L112 184L136 210L104 238Z" fill="var(--wood)" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>
+<rect x="38" y="190" width="72" height="62" rx="28" fill="var(--leg)"/>
+<path d="M208 224A106 106 0 0 0 180 152" fill="none" stroke="var(--rust)" stroke-width="7" stroke-linecap="round"/>
+<text x="214" y="182" style="font-size:28px">45°</text><text x="270" y="20" text-anchor="middle">Left hand</text><text x="82" y="276" text-anchor="middle">Right thigh</text><text x="211" y="276" text-anchor="middle">Left thigh</text></svg><figcaption>Seen from the front. Drawn from Andrea Vettori’s words: “an angle of about 45 degrees”.</figcaption></figure></div>
+<div class="clips"><a class="clip" href="https://www.youtube.com/watch?v=CWMIrd7XWvQ"><b class="tm">0:00</b><span><b>No words to read, so not timed</b><small>Jon Johnson, Masterclass One</small><small>Stop at 19:11</small></span></a><a class="clip" href="https://www.youtube.com/watch?v=QtnN3U7Qhmc&amp;t=154s"><b class="tm">2:34</b><span><b>Watch the slope: about 45°</b><small>Andrea Vettori <i>Italian</i></small><small>Stop at 2:51</small></span></a><a class="clip" href="https://www.youtube.com/watch?v=QtnN3U7Qhmc&amp;t=217s"><b class="tm">3:37</b><span><b>Find your own way in, but keep that 45°</b><small>Andrea Vettori <i>Italian</i></small><small>Stop at 4:03</small></span></a><a class="clip" href="https://www.youtube.com/watch?v=QfkSc2aYSaE&amp;t=281s"><b class="tm">4:41</b><span><b>Between the knees, bend one way, then back a little</b><small>David Stützel</small><small>Stop at 5:16</small></span></a><a class="clip" href="https://www.youtube.com/watch?v=QfkSc2aYSaE&amp;t=316s"><b class="tm">5:16</b><span><b>Wrong on purpose: one bend, no sound</b><small>David Stützel</small><small>Stop at 5:44</small></span></a><a class="clip" href="https://www.youtube.com/watch?v=QfkSc2aYSaE&amp;t=527s"><b class="tm">8:47</b><span><b>No bow. Tap it, and only think about the bend</b><small>David Stützel</small><small>Stop at 10:01</small></span></a></div>
+<details><summary>Later, for high notes</summary><p>He says to train this one a lot: “it’s the secret”.</p><div class="clips"><a class="clip" href="https://www.youtube.com/watch?v=QtnN3U7Qhmc&amp;t=593s"><b class="tm">9:53</b><span><b>For high notes: left heel up, right thigh squeezes, arm pushes</b><small>Andrea Vettori <i>Italian</i></small><small>Stop at 10:28</small></span></a></div></details>
+</div></section>
+
+<section class="band" id="hook"><div class="in"><h2>Sit, handle hooked under your knee</h2>
+<div class="two"><div><p>For when it slips, or your thighs get tired.</p><ul class="do"><li>Hook the end of the handle just under your knee, on your calf.</li><li>Let your thighs relax.</li></ul></div>
+<div><p class="warn">Knees too wide? The blade lands on your thigh and you lose the low notes.</p><p>Welche says to pick a handle with a rounded end for this.</p><button data-read>Read it to me</button></div></div>
+<div class="clips"><a class="clip" href="https://www.youtube.com/watch?v=1NNsiphWcgw&amp;t=297s"><b class="tm">4:57</b><span><b>The rounded end sits just under the knee</b><small>Jean-Claude Welche <i>French</i></small><small>Stop at 5:29</small></span></a><a class="clip" href="https://www.youtube.com/watch?v=1NNsiphWcgw&amp;t=459s"><b class="tm">7:39</b><span><b>The end rests on the calf. No more clenching</b><small>Anne-Laure, a learner <i>French</i></small><small>Stop at 8:28</small></span></a><a class="clip" href="https://www.youtube.com/watch?v=1NNsiphWcgw&amp;t=508s"><b class="tm">8:28</b><span><b>The mistake: legs too wide, blade on the thigh</b><small>Anne-Laure, a learner <i>French</i></small><small>Stop at 9:00</small></span></a><a class="clip" href="https://www.youtube.com/watch?v=QtnN3U7Qhmc&amp;t=179s"><b class="tm">2:59</b><span><b>Other handles hook behind the knee or calf</b><small>Andrea Vettori <i>Italian</i></small><small>Stop at 3:31</small></span></a></div>
+</div></section>
+
+<section class="band alt" id="stand"><div class="in"><h2>Stand, handle between your knees</h2>
+<div class="two"><div><ul class="do"><li>Left heel against the arch of your right foot.</li><li>Handle between your knees, teeth toward you.</li><li>Right knee pokes into the hole in the handle, and presses on the back of your left knee.</li><li>Stand up straight. Don’t lean.</li></ul>
+<p>Welche holds it a bit higher: above the knees, between the thighs. Try both.</p>
+<div style="display:flex;flex-wrap:wrap;gap:8px"><button data-read>Read it to me</button><a class="btn" href="https://sawnotes.com/wp-content/uploads/Saw_Instructions.pdf#page=4">Morgan Cowin’s photos, page 4</a></div></div>
+<div class="pics"><figure class="tall"><img src="fig08-stand-knees.jpg" width="398" height="524" alt="A person standing with a saw handle between the knees, feet touching, the blade curving up to the left hand."><figcaption>Photo: Judd Holland, <a href="#credit">The Singing Blade</a>, page 23.</figcaption></figure>
+<figure><svg class="dia" viewBox="0 0 300 330" role="img" aria-label="Your feet from above: the left foot points forward, and its heel touches the inside arch of the right foot, which points to the right.">
+<defs><path id="shoe" d="M-20 66C-24 34-27 12-30-22C-32-58-12-78 6-78C27-76 33-46 28-16C24 12 20 34 20 66C18 84-18 84-20 66Z"/></defs>
+<use href="#shoe" transform="translate(140 118)" fill="var(--rust)"/><use href="#shoe" transform="translate(150 226) rotate(90) scale(-1 1)" fill="var(--leg)"/>
+<text x="180" y="90">Left foot</text><text x="150" y="286" text-anchor="middle">Right foot</text><circle cx="140" cy="197" r="9" fill="var(--spark)" stroke="var(--ink)" stroke-width="3"/><text x="96" y="186" text-anchor="end">Touch</text><path d="M100 184L128 194" stroke="var(--text)" stroke-width="3"/></svg><figcaption>Your feet, looking down. Drawn from Morgan Cowin’s words.</figcaption></figure></div></div>
+<div class="clips"><a class="clip" href="https://www.youtube.com/watch?v=HvYQ0_K69Po&amp;t=10s"><b class="tm">0:10</b><span><b>Clamp it, make the big arc, then the S</b><small>Brigid Kaelin</small><small>Stop at 0:33</small></span></a><a class="clip" href="https://www.youtube.com/watch?v=1NNsiphWcgw&amp;t=741s"><b class="tm">12:21</b><span><b>Handle above the knees. Blade out, so you don’t lean</b><small>Jean-Claude Welche <i>French</i></small><small>Stop at 12:53</small></span></a><a class="clip" href="https://www.youtube.com/watch?v=1NNsiphWcgw&amp;t=798s"><b class="tm">13:18</b><span><b>How Esther sets it up, standing</b><small>Esther, a learner <i>French</i></small><small>Stop at 13:39</small></span></a><a class="clip" href="https://www.youtube.com/watch?v=CnxkP9tYl6Q"><b class="tm">0:00</b><span><b>“Absolutely I can. Is it a good idea? Probably not.”</b><small>Brigid Kaelin</small><small>Stop at 0:20</small></span></a></div>
+<h3 style="margin-top:24px">What changes when you stand</h3>
+<ul class="do"><li>Wobble with your hand, not your leg.</li><li>Keep your tummy off the blade.</li><li>High notes: no chair to tip off.</li></ul>
+<div class="clips"><a class="clip" href="https://www.youtube.com/watch?v=1NNsiphWcgw&amp;t=1245s"><b class="tm">20:45</b><span><b>Hand, wrist and forearm go side to side</b><small>Jean-Claude Welche <i>French</i></small><small>Stop at 21:15</small></span></a><a class="clip" href="https://www.youtube.com/watch?v=1NNsiphWcgw&amp;t=748s"><b class="tm">12:28</b><span><b>Tummy in, off the blade</b><small>Jean-Claude Welche <i>French</i></small><small>Stop at 12:37</small></span></a><a class="clip" href="https://www.youtube.com/watch?v=1NNsiphWcgw&amp;t=894s"><b class="tm">14:54</b><span><b>Very high notes, no chair to fall off</b><small>Esther, a learner <i>French</i></small><small>Stop at 15:11</small></span></a></div>
+</div></section>
+
+<section class="band" id="straps"><div class="in"><h2>Straps</h2>
+<p><b>They’re real.</b> But I only found them in writing and one drawing. No video yet.</p>
+<div class="two"><div><h3>Foot loop, sitting down</h3><ul class="do"><li>Loop a strap around your right foot.</li><li>Run it up the outside of your calf to the saw handle.</li><li>Rest the handle on your right thigh. Your legs can relax apart.</li></ul>
+<p>The length matters a lot. If it won’t sit right, loop it on your left foot instead. Then the length matters less.</p>
+<p>From Laif Carr in Sweden, who learned it from a Danish player called Sav-Niels. The note doesn’t say how the strap ties to the handle.</p>
+<div style="display:flex;flex-wrap:wrap;gap:8px"><button data-read>Read it to me</button><a class="btn" href="https://www.bergmark.org/sawplaying">See Laif’s own drawing</a></div></div>
+<figure><svg class="dia" viewBox="0 0 340 340" role="img" aria-label="A sitting player seen from the front. A strap loops under the right foot and runs up the outside of the calf to the saw handle, which rests on the right thigh. A dashed line shows the other choice, from the handle to the left foot.">
+<g fill="var(--leg)"><rect x="72" y="104" width="76" height="62" rx="30"/><rect x="206" y="104" width="76" height="62" rx="30"/><rect x="84" y="130" width="50" height="150" rx="20"/><rect x="220" y="130" width="50" height="150" rx="20"/></g>
+<path d="M70 300q0-34 38-34t38 34z M206 300q0-34 38-34t38 34z" fill="var(--rust)"/>
+<path d="M96 88C170 104 236 92 322 28L328 40C250 110 176 124 104 112Z" fill="var(--soft)"/>
+<path d="M66 82q34-14 58 4l-4 26q-32 6-56-6z" fill="var(--wood)" stroke="var(--ink)" stroke-width="3"/>
+<path d="M76 108L212 296" fill="none" stroke="var(--strap)" stroke-width="5" stroke-dasharray="4 10" stroke-linecap="round"/>
+<path d="M70 104C58 160 60 240 66 290Q70 308 108 306Q146 306 146 294" fill="none" stroke="var(--strap)" stroke-width="8" stroke-linecap="round"/>
+<text x="6" y="62">Handle, on right thigh</text><text x="6" y="200">Strap</text><text x="108" y="330" text-anchor="middle">Right foot</text><text x="244" y="330" text-anchor="middle">or left foot</text></svg><figcaption>Seen from the front. My drawing, made from Laif Carr’s words and sketch.</figcaption></figure></div>
+<h3>Belt</h3><p>In China they have a special strap you wear like a belt, and the saw sticks to it with Velcro. The Saw Lady wrote that in 2009. I found no picture, and it doesn’t say if they sit or stand.</p>
+</div></section>
+
+<section class="band alt" id="stands"><div class="in"><h2>Stands</h2>
+<p><b>The stand holds the handle. Your legs do nothing.</b> Morgan Cowin taught the knee hold, and later built one. The last clip is a base on the floor.</p>
+<div class="clips"><a class="clip" href="https://www.youtube.com/watch?v=Bz4K_1lB2vg&amp;t=481s"><b class="tm">8:01</b><span><b>A bongo stand, two L brackets and clamps</b><small>Morgan Cowin</small><small>Stop at 8:46</small></span></a><a class="clip" href="https://www.youtube.com/watch?v=2MnMn2P28Ao"><b class="tm">0:00</b><span><b>Standing up, handle on a tripod</b><small>成勝煌 (Cheng Sheng-huang) <i>just playing, no explaining</i></small><small>Stop at 0:45</small></span></a><a class="clip" href="https://www.youtube.com/watch?v=2uoWm3bxBHg"><b class="tm">0:00</b><span><b>Standing up, handle on a tripod, one whole song</b><small>魏錦源 (Wei Jin-yuan) <i>just playing, no explaining</i></small><small>Stop at 4:31</small></span></a><a class="clip" href="https://www.youtube.com/watch?v=1NNsiphWcgw&amp;t=600s"><b class="tm">10:00</b><span><b>A homemade wooden base. Less reach for the arm</b><small>Vreni, a player <i>French</i></small><small>Stop at 11:16</small></span></a></div>
+</div></section>
+
+<section class="band"><div class="in"><h2>Where players don’t agree</h2>
+<div class="vs"><div><h3>Squeeze your legs?</h3><p><b>Yes:</b> the Saw Lady, Brigid Kaelin, Gilles Bouchayer.<br><b>No, you’ll get tired:</b> musicalsaw.com. Johannes Bergmark says you shouldn’t have to.</p><p>I’d start loose, and squeeze only when it slips.</p></div>
+<div><h3>Blade on your leg?</h3><p><b>Never:</b> René Bogart, Johannes Bergmark, Jean-Claude Welche.<br><b>It’s fine:</b> Andrea Vettori rests it on the left thigh.</p><p>If your low notes sound dead, lift it off.</p></div>
+<div><h3>Which knee is higher?</h3><p>Watch both, then use what holds.</p><div class="clips"><a class="clip" href="https://www.youtube.com/watch?v=1NNsiphWcgw&amp;t=208s"><b class="tm">3:28</b><span><b>Left knee HIGH, right knee low, right heel up</b><small>Jean-Claude Welche <i>French</i></small><small>Stop at 4:47</small></span></a><a class="clip" href="https://www.youtube.com/watch?v=803TUBvZdko&amp;t=82s"><b class="tm">1:22</b><span><b>Right knee a bit HIGHER</b><small>Brigid Kaelin</small><small>Stop at 1:55</small></span></a></div></div></div>
+</div></section>
+
+<section class="band alt"><div class="in"><h2>Other ways people do it</h2>
+<div class="two"><ul class="s"><li><b>Between the feet,</b> sitting or standing. See the photos.</li><li><b>Kneeling,</b> handle between foot and knee.</li><li><b>On the floor,</b> handle between the thighs.</li><li><b>On a boot,</b> handle resting on its top edge.</li><li><b>Under the arm.</b></li></ul>
+<div class="pics"><figure><img src="fig06-sit-feet.jpg" width="484" height="315" alt="Sitting, with the saw handle held between two shoes on the floor."><figcaption>Sitting. Figure 6.</figcaption></figure><figure><img src="fig07-stand-feet.jpg" width="422" height="504" alt="Standing, with the saw handle held between two shoes and the blade leaning up to the left hand."><figcaption>Standing. Figure 7.</figcaption></figure></div></div>
+<p>The list is from the Saw Lady. Photos: Judd Holland, <a href="#credit">The Singing Blade</a>.</p>
+<p><a class="btn" href="../index.html">Back to the course</a></p>
+<details id="credit"><summary>Where this comes from</summary><ul class="s">
+<li><b>Photos and the standing hold:</b> The Singing Blade, Erin Stuckenbruck, Bard College, 2016, pages 23 and 26. Photos by Judd Holland, used whole and unchanged, <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/">CC BY-NC-ND 4.0</a>. <a href="https://www.violin-saw.com/files/the-singing-blade_-the-history-acoustics-and-techniques-of-the.pdf">Read it</a></li>
+<li><b>Standing, feet and knees:</b> Morgan Cowin, Musical Saw Instructions, 2006, page 4. <a href="https://sawnotes.com/wp-content/uploads/Saw_Instructions.pdf#page=4">Read it</a></li>
+<li><b>Handle under the right thigh, blade off the leg:</b> René Bogart. <a href="https://foresthistory.org/wp-content/uploads/2018/12/HowToPlayTheMusicalSaw.pdf">Read it</a></li>
+<li><b>The 45° angle:</b> Andrea Vettori, saw maker, in the clips above, in Italian. My translation.</li>
+<li><b>The practice steps:</b> Vettori and David Stützel, in the clips above. Taking it out and doing it again is my own idea.</li>
+<li><b>Straps, belt, and the other ways:</b> notes from Laif Carr and Natalia Paruz, the Saw Lady, on Johannes Bergmark’s page, 2009. <a href="https://www.bergmark.org/sawplaying">Read it</a></li>
+<li><b>Don’t squeeze:</b> musicalsaw.com, lesson 2. <a href="https://musicalsaw.com/index.php/tutorial/">Read it</a></li></ul>
+<p>I read the words of each video to find these parts. I can’t watch them, so a start can be a few seconds off. The two tripod players have no words to read. I saw one still picture of each.</p>
+<p>Jon Johnson’s masterclass has no words, no chapters and no comments, so the part with his legs isn’t timed here.</p></details>
+</div></section>
+</main>
+<script>{
+const S=window.speechSynthesis;let on=null;
+const stop=()=>{try{S.cancel()}catch(e){}if(on){on.textContent='Read it to me';on=null}};
+for(const b of document.querySelectorAll('[data-read]')){if(!S){b.hidden=true;continue}
+ b.addEventListener('click',()=>{const was=on;stop();if(was===b)return;
+  const s=b.closest('section'),t=[...s.querySelectorAll('h2,.two h3,.two>div:first-child p,.do li,.warn')].map(e=>e.textContent.trim()).join('. ').replace(/([.?!])\./g,'$1');
+  try{const u=new SpeechSynthesisUtterance(t);u.lang='en-CA';u.rate=.95;u.onend=u.onerror=()=>{if(on===b)stop()};on=b;b.textContent='Stop';S.speak(u)}catch(e){stop()}})}
+addEventListener('pagehide',stop);
+const open=()=>{if(location.hash==='#credit')document.getElementById('credit').open=true};addEventListener('hashchange',open);open();
+for(const a of document.querySelectorAll('a[href="#credit"]'))a.addEventListener('click',()=>{document.getElementById('credit').open=true});
+}</script></body></html>
