@@ -27,17 +27,23 @@ class Forge {
 /* the mic: plain sound, with the phone's call clean-up switched off, because that wipes out long steady notes */
 class Mic {
   static RAW = {echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1};
+  /* a voice: the phone may turn itself up, as it does for a call. The other two stay off, because they take a long steady note for noise. Some phones only give silence that way, so there's a second try with the first one on */
+  get want() { return this.voice ? {...Mic.RAW, autoGainControl: true, echoCancellation: !!this.plain} : Mic.RAW; }
   /* start() gives '' when it works, 'late' when stop() or another start() came first, or what went wrong in plain words */
   async start(forge, gone) {
-    if (this.on) return ''; const my = this.my = {}, drop = s => { s.getTracks().forEach(t => t.stop()); return 'late'; }; const ask = more => navigator.mediaDevices.getUserMedia({audio: {...Mic.RAW, ...more}}), BT = /bluetooth|airpods|buds|hands.?free|wireless|\bbt\b/i, OWN = /speakerphone|built.?in|internal|phone|bottom|back mic|front mic/i;
+    if (this.on) return ''; const my = this.my = {}, drop = s => { s.getTracks().forEach(t => t.stop()); return 'late'; }; const ask = more => navigator.mediaDevices.getUserMedia({audio: {...this.want, ...more}}), BT = /bluetooth|airpods|buds|hands.?free|wireless|\bbt\b/i, OWN = /speakerphone|built.?in|internal|phone|bottom|back mic|front mic/i;
     if (!navigator.mediaDevices?.getUserMedia) return 'This browser can’t use the mic here. Open this page in Chrome.'; try { forge.wake(); } catch { forge.x = null; } if (!forge.x) return 'This browser can’t use sound here.';
     let s; try {
       s = await ask(); if (this.my !== my) return drop(s); const label = s.getAudioTracks()[0]?.label || '';
       if (BT.test(label)) { const own = (await navigator.mediaDevices.enumerateDevices()).find(d => d.kind === 'audioinput' && !BT.test(d.label) && OWN.test(d.label)); if (own) { s.getTracks().forEach(t => t.stop()); s = await ask({deviceId: {exact: own.deviceId}}).catch(() => ask()); if (this.my !== my) return drop(s); } }
     } catch (e) { return e.name === 'NotAllowedError' || e.name === 'SecurityError' ? /firefox/i.test(navigator.userAgent) ? 'Tap Play again and pick the one that starts with Allow. If it doesn’t ask, tap Firefox’s three dots, then Settings, Site settings, and allow the mic. Still no? In your phone’s own Settings, tap Apps, Firefox, Permissions, Microphone, Allow.' : 'Tap Play again and pick the one that starts with Allow. If it doesn’t ask, tap the three dots, then Settings, Site settings, Microphone, and allow it.' : e.name === 'NotFoundError' ? 'No mic found here.' : 'The mic didn’t start. Close any other app that uses it, then tap Play again.'; }
-    try { this.s = s; this.ear = new SawEar(forge.x.sampleRate); this.throat = new VoiceEar(forge.x.sampleRate); this.a = forge.x.createAnalyser(); this.a.fftSize = this.ear.n; this.buf = new Float32Array(this.ear.n); this.from = forge.x.createMediaStreamSource(s); this.from.connect(this.a); s.getAudioTracks()[0].onended = () => { this.stop(); gone?.(); }; this.on = true; return ''; } catch { this.s = s; this.stop(); return 'The mic didn’t start. Tap Play to try again.'; }
+    try { this.s = s; this.ear = new SawEar(forge.x.sampleRate); this.throat = new VoiceEar(forge.x.sampleRate); this.a = forge.x.createAnalyser(); this.a.fftSize = this.ear.n; this.buf = new Float32Array(this.ear.n); this.from = forge.x.createMediaStreamSource(s); this.from.connect(this.a); s.getAudioTracks()[0].onended = () => { this.stop(); gone?.(); }; this.on = true; this.mute = 0; this.at = performance.now(); return ''; } catch { this.s = s; this.stop(); return 'The mic didn’t start. Tap Play to try again.'; }
   }
-  hear() { if (!this.on) return null; this.a.getFloatTimeDomainData(this.buf); return this.voice ? this.throat.tone(this.buf) : this.ear.tone(this.buf); }
+  /* dead = more than a second of nothing at all, not even the hiss every mic has */
+  hear() { if (!this.on) return null; this.a.getFloatTimeDomainData(this.buf); const t = performance.now(), none = this.buf.every(v => Math.abs(v) < 1e-7); this.mute = none ? this.mute + Math.min(200, t - this.at) : 0; this.at = t; return this.voice ? this.throat.tone(this.buf) : this.ear.tone(this.buf); }
+  /* what the phone says it really does with the sound */
+  get set() { try { return this.s.getAudioTracks()[0].getSettings() || {}; } catch { return {}; } }
+  get dead() { return this.on && this.mute > 1200; }
   get level() { return this.throat ? this.throat.level : 0; }
   /* is something singing under the lowest note the ear can follow? Call it right after hear() gave null. The hum of the mains (60, 120, 180 and 50, 100, 150) doesn't count */
   low() {

@@ -99,10 +99,10 @@ class SongRoll {
   set(o) { const had = this.o.sheet; Object.assign(this.o, o); this.words = null; if (this.o.sheet !== had) { this.b.hidden = !this.o.sheet; this.b.style.display = this.o.sheet ? 'block' : 'none'; } this.size(); }
   select(i) { this.sel = i; this.draw(); }
   size() {
-    const w = this.el.clientWidth; if (!w) return;
-    const r = Math.min(3, devicePixelRatio || 1); this.w = w; this.r = r;
+    const w0 = this.el.clientWidth; if (!w0) return;      // zoom: .72 draws the whole strip at 72 percent, so it takes less height and shows more notes ahead
+    const zo = typeof this.o.zoom === 'function' ? this.o.zoom(w0) : this.o.zoom || 1, w = zo < 1 ? Math.max(w0, Math.min(w0 / zo, 519)) : w0, z = this.z = w0 / w, r = Math.min(3, devicePixelRatio || 1) * z; this.w = w; this.r = r;
     const tall = (h, small, big) => (typeof h === 'function' ? h(w, this.o) : h) || (w < 520 ? small : big); this.ha = tall(this.o.barHeight, 196, 280); this.hb = tall(this.o.sheetHeight, 128, 156) + this.under();
-    for (const [c, h] of [[this.a, this.ha], [this.b, this.hb]]) { c.width = w * r; c.height = h * r; c.style.height = h + 'px'; }
+    for (const [c, h] of [[this.a, this.ha], [this.b, this.hb]]) { c.width = w * r; c.height = h * r; c.style.height = h * z + 'px'; }
     this.px = this.o.px || Math.max(50, Math.min(84, w / 8.5)); this.x0 = Math.round(w < 520 ? Math.max(104, w * .3) : w * .24);
     const cw = Math.min(16, w < 520 ? 12 : 16) * (3.6 + Math.abs(keyOf(this.o.home, this.o.scale).n) * 1.05); this.x0 = Math.max(this.x0, Math.round(cw + this.px * .55));      // the note on the line stays clear of the clef
     if (this.o.still) { this.x0 = w < 520 ? 92 : 130; this.px = Math.min(110, (w - this.x0 - 6) / this.o.beats); }
@@ -293,12 +293,12 @@ class SongRoll {
   drag(el) {
     let s = null; el.style.touchAction = 'pan-y';
     el.addEventListener('pointerdown', e => { s = {x: e.clientX, b: this.beat, moved: false}; });
-    el.addEventListener('pointermove', e => { if (!s || this.playing || !this.o.onScrub) return; const dx = e.clientX - s.x; if (Math.abs(dx) > 6) { s.moved = true; try { el.setPointerCapture(e.pointerId); } catch {} } if (s.moved) this.o.onScrub(Math.max(0, Math.min(this.o.beats, s.b - dx / this.px))); });
+    el.addEventListener('pointermove', e => { if (!s || this.playing || !this.o.onScrub) return; const dx = e.clientX - s.x; if (Math.abs(dx) > 6) { s.moved = true; try { el.setPointerCapture(e.pointerId); } catch {} } if (s.moved) this.o.onScrub(Math.max(0, Math.min(this.o.beats, s.b - dx / this.z / this.px))); });
     const end = e => { if (s && !s.moved && e.type === 'pointerup' && this.o.onTap) this.o.onTap(el === this.a ? this.hit(e) : this.hitX(e)); s = null; };
     el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
   }
-  hitX(e) { const x = e.clientX - this.el.getBoundingClientRect().left, t = mod(this.beat + (x - this.x0) / this.px, this.o.beats); return this.o.notes.findIndex(n => t >= n.t && t < n.t + n.d); }
-  hit(e) { const i = this.hitX(e); if (i < 0 || this.both) return i; const [lo, hi] = this.range(), y = e.clientY - this.a.getBoundingClientRect().top, ny = this.ha - (this.o.notes[i].m - this.o.home - lo) * this.ha / (hi - lo); return Math.abs(y - ny) < 30 ? i : -1; }
+  hitX(e) { const x = (e.clientX - this.el.getBoundingClientRect().left) / this.z, t = mod(this.beat + (x - this.x0) / this.px, this.o.beats); return this.o.notes.findIndex(n => t >= n.t && t < n.t + n.d); }
+  hit(e) { const i = this.hitX(e); if (i < 0 || this.both) return i; const [lo, hi] = this.range(), y = (e.clientY - this.a.getBoundingClientRect().top) / this.z, ny = this.ha - (this.o.notes[i].m - this.o.home - lo) * this.ha / (hi - lo); return Math.abs(y - ny) < 30 ? i : -1; }
 }
 Object.assign(SongRoll, {tune, guide, sing, midi, number, spell, keyOf, SCALES});
 window.SongRoll = SongRoll;

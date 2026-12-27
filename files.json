@@ -1,6 +1,10 @@
 {
  "files": [
   "app.webmanifest",
+  "drill/pull-up.svg",
+  "drill/push-down.svg",
+  "drill/square-bow.svg",
+  "drill/up-and-down.svg",
   "fonts/LICENCES.txt",
   "fonts/barlow-latin-500-normal.woff2",
   "fonts/barlow-latin-700-normal.woff2",

@@ -13,7 +13,7 @@ class Stage {
   say(t, x, y, px, col, font = BIG, w = 800, align = 'center') { const {c} = this; c.font = `${w} ${px}px ${font}`; c.textAlign = align; c.textBaseline = 'middle'; c.fillStyle = col; c.fillText(t, x, y); }
   show(o, dt) {
     this.size(); const {c, h} = this, {run, look} = o, beside = h <= 330 && this.w >= 540, under = !beside && h > 330, box = beside ? {x: Math.round(this.w - Math.min(this.w * .4, (h - 48) * 1.24)), y: 0, w: Math.round(Math.min(this.w * .4, (h - 48) * 1.24)), h} : under ? {x: 0, y: h - Math.round(clamp(h * .37, 140, 270)), w: this.w, h: Math.round(clamp(h * .37, 140, 270))} : null,
-      w = beside ? box.x : this.w, wordH = box ? 0 : 38, laneH = under ? box.y : h - wordH, line = Math.round(clamp(w * .27, 88, 190)), near = Math.max(76, w / 6.5, 30 / Math.min(...run.notes.map(n => n.d)), ...(this.run === run ? run.notes.map((n, i) => n.sign && i ? 50 / (n.t - run.notes[i - 1].t) : 0) : [])), ppb = Math.max(near, Math.min(near * (o.zoom || 1), (w - line) / run.bps)), X = b => line + (b - run.pos) * ppb;
+      w = beside ? box.x : this.w, wordH = box ? 0 : 38, laneH = under ? box.y : h - wordH, line = Math.round(clamp(w * .27, 88, 190)), near = Math.max(76, w / 6.5, 30 / Math.min(...run.notes.map(n => n.d)), ...(this.run === run ? run.notes.map((n, i) => n.sign && i ? 50 / (n.t - run.notes[i - 1].t) : 0) : [])), ppb = Math.max(near, Math.min(near * (o.zoom || 1), 2 * (w - line) / run.bps)), X = b => line + (b - run.pos) * ppb;
     const end = laneH - 20, foot = 20; if (this.run !== run || this.home !== run.home) { this.run = run; this.home = run.home; this.nameAt = null; this.at = SmithCore.ladder(run.notes, run.home); this.key = SmithCore.write(run.notes, run.home, o.bar); for (const n of run.notes) { n.rung = this.at(n.m); n.pieces = SmithCore.pieces(n, o.bar, o.value || 1); } }
     /* up and down goes by the staff: one step is from a line to the space next to it */
     const top = Math.max(9.5, ...run.notes.map(n => n.rung + 1.6)), low = Math.min(-1.5, ...run.notes.map(n => n.rung - 1.6)), step = Math.min(19, end / (top - low)), off = (end - step * (top - low)) / 2, L = s => off + (top - s) * step, Y = m => L(this.at(m)), bh = clamp(step * 1.25, 17, 24);
@@ -23,7 +23,7 @@ class Stage {
     const goal = look?.n;
     /* beats */
     for (let b = Math.ceil(run.pos - line / ppb); X(b) < w; b++) { if (b < 0 || b > run.end) continue; const one = b % o.bar === 0; c.fillStyle = one ? 'rgba(255,240,214,.4)' : 'rgba(221,227,230,.07)'; c.fillRect(X(b) - 1, 0, one ? 2 : 1, laneH - foot); }
-    /* near = beats this far apart are easy to read. The scroll speed spreads them out, but a second of notes always stays in sight */
+    /* near = beats this far apart are easy to read. The scroll speed spreads them out, but half a second of notes always stays in sight */
     /* the staff, as a ghost behind everything: five lines, the treble clef curled round the G line, and the sharps or flats of the key */
     c.fillStyle = 'rgba(255,240,214,.36)'; for (let i = 0; i < 5; i++) c.fillRect(0, L(i * 2) - 1, w, 2);
     const sp = step * 2, put = (k, x, s, col, z = 1) => { c.save(); c.translate(x, L(s)); c.scale(sp / 10 * z, sp / 10 * z); c.fillStyle = col; c.fill(ink(k)); c.restore(); }, GHOST = 'rgba(255,240,214,.27)';
@@ -100,6 +100,14 @@ class Stage {
     if (next != null) dot(next, 9, null, K.spark, 4); if (glow) dot(b, 15, null, K.hot, 7); if (got != null) dot(got, 19, null, K.spark, 6); if (you != null) { const q = dot(you, 11, col); if (full) { c.lineWidth = 8; c.strokeStyle = K.hot; c.beginPath(); c.arc(q.x, q.y, 24, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * full); c.stroke(); } } c.restore();
   }
   /* finding the lowest or the highest note: the same player, big. It shows the bend that's asked for, and follows the sound once there is one. A ring closes round the dot while the note is held. got = the best so far */
+  /* setting up a voice: a ball that grows with any sound, turns green on a note, and goes up and down with it. Lines show the lowest and highest note so far */
+  voice({ear, name, side, full, got}, t, dt) {
+    this.size(); const {c, w, h} = this, top = 26, foot = h - 26, Y = m => clamp(foot - (m - 36) / 48 * (foot - top), top, foot), note = ear.kind === 'note', to = ear.note != null ? Y(ear.note) : (top + foot) / 2; this.b = this.b == null || this.calm ? to : this.b + (to - this.b) * Math.min(1, dt / .1); c.fillStyle = K.iron2; c.fillRect(0, 0, w, h);
+    c.fillStyle = 'rgba(255,255,255,.07)'; for (let m = 36; m <= 84; m += 4) c.fillRect(0, Y(m) - 1, w, 2);
+    for (const s of ['lo', 'hi']) if (got[s] != null) { const y = Y(got[s]), on = s === side; c.fillStyle = on ? K.spark : K.soft; c.fillRect(0, y - 2, w, 4); this.say(s === 'lo' ? 'Lowest' : 'Highest', 10, y + (s === 'lo' ? 15 : -13), 16, on ? K.spark : K.soft, SMALL, 700, 'left'); }
+    const x = w / 2, r = 24 + ear.bar * Math.min(46, h * .2), col = note ? K.on : ear.kind === 'sound' ? K.spark : '#59636a'; if (!this.calm && ear.kind !== 'quiet') { c.globalAlpha = .25; c.fillStyle = col; c.beginPath(); c.arc(x, this.b, r + 8 + 5 * Math.sin(t * 9), 0, 7); c.fill(); c.globalAlpha = 1; }
+    c.beginPath(); c.arc(x, this.b, r, 0, 7); c.fillStyle = col; c.fill(); if (note && name) this.say(name, x, this.b + 2, r * 1.15, K.ink); if (full > .02) { c.beginPath(); c.arc(x, this.b, r + 9, -Math.PI / 2, -Math.PI / 2 + full * 2 * Math.PI); c.strokeStyle = K.text; c.lineWidth = 6; c.lineCap = 'round'; c.stroke(); }
+  }
   find({m, side, full, got, from = 52}, t, dt) {
     this.size(); const {c, w, h} = this, S = Player.SEE, k = Math.min(h / S.h, w / S.w), bend = m => (m - from) / 40, to = m != null ? clamp(bend(m), 0, 1) : side === 'lo' ? .04 : .96; this.b = this.b == null || this.calm ? to : this.b + (to - this.b) * Math.min(1, dt / .14); c.fillStyle = K.iron2; c.fillRect(0, 0, w, h);
     this.saw({x: w - S.w * k, y: h - S.h * k, w: S.w * k, h: S.h * k, k}, this.b, {glow: true, hot: m != null, stroke: this.calm ? 0 : Math.sin(t * 2.6), you: m != null ? bend(m) : null, got: got != null ? bend(got) : null, col: K.on, full});

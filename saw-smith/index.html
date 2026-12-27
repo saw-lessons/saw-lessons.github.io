@@ -21,6 +21,10 @@ p{margin:0}
 .deck{background:var(--iron);border-top:6px solid var(--hot)}
 .fine{font-size:16px;line-height:1.3;color:var(--soft)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.who{display:grid;grid-template-columns:1fr 1fr;gap:10px}.who button{min-height:84px;font:800 34px/1 var(--display);align-items:center;text-align:center}.who small{font:600 17px/1.2 var(--body);margin-top:4px}
+.tiny{display:inline-flex;width:auto;min-height:44px;padding:4px 10px;margin-left:10px;font-size:16px;background:none;color:var(--soft);box-shadow:none;text-decoration:underline;text-underline-offset:4px}.mono{font-family:ui-monospace,monospace;font-size:14px;overflow-wrap:anywhere}
+/* what the mic hears, while a voice plays */
+.hear{display:flex;align-items:center;gap:9px;padding:4px 12px;min-height:38px;background:var(--iron-2,#2a2f33);color:var(--soft);font-size:18px}.hear svg{width:16px;height:24px;flex:none}.hear .lv{flex:0 0 30%;height:14px;background:var(--ink);border-radius:7px;overflow:hidden}.hear .lv i{display:block;height:100%;width:100%;transform-origin:0 50%;transform:scaleX(0);background:currentColor}.hear b{flex:1;white-space:nowrap;overflow:hidden}.hear.long b{white-space:normal;font-size:16px;line-height:1.2}.hear.sound{color:var(--spark)}.hear.note{color:#9be27a}
 /* the saw set-up */
 #sawPic{flex:1;min-height:150px;max-height:340px;width:calc(100% + 32px);margin:0 -16px;display:block}
 .got{display:flex;align-items:center;gap:10px;min-height:58px;font-weight:700;font-size:21px;line-height:1.2}.got b{flex:none;font:800 30px/1 var(--display);color:var(--spark);min-width:40px}
@@ -62,7 +66,7 @@ p{margin:0}
 <main>
 <section class="scr" id="home">
  <div class="poster"><h1>Saw<br>Smith</h1><svg class="teeth" viewBox="0 0 520 16" preserveAspectRatio="none" aria-hidden="true"><path fill="#dde3e6" d="M0 0H520V5L510 16 500 5 490 16 480 5 470 16 460 5 450 16 440 5 430 16 420 5 410 16 400 5 390 16 380 5 370 16 360 5 350 16 340 5 330 16 320 5 310 16 300 5 290 16 280 5 270 16 260 5 250 16 240 5 230 16 220 5 210 16 200 5 190 16 180 5 170 16 160 5 150 16 140 5 130 16 120 5 110 16 100 5 90 16 80 5 70 16 60 5 50 16 40 5 30 16 20 5 10 16 0 5Z"/></svg><img src="../player.svg" alt="The saw player, bowing a musical saw"></div>
- <div class="deck"><div class="pad"><p>Bow your saw. The right note heats the steel.</p><button class="main" id="go">Play</button></div></div>
+ <div class="deck"><div class="pad"><p id="askWho">What are you playing with?</p><div class="who" role="group" aria-labelledby="askWho"><button id="go">My saw</button><button id="goVoice">My voice<small>Hum or sing</small></button></div></div></div>
 </section>
 
 <section class="scr" id="saw" hidden>
@@ -73,7 +77,8 @@ p{margin:0}
   <div class="got"><b id="sawNote" aria-hidden="true"></b><span id="sawGot" role="status"></span></div>
   <button class="main" id="sawNext">Next</button>
   <div class="two"><button class="quiet" id="sawOver">Start over</button><button class="quiet" id="sawSkip">Skip this</button></div>
-  <p class="fine">Nothing is recorded or sent.</p>
+  <p class="fine">Nothing is recorded or sent.<button class="tiny" id="micCheck" hidden>Mic check</button></p>
+  <p class="fine mono" id="micLine" hidden></p>
  </div>
 </section>
 
@@ -90,7 +95,7 @@ p{margin:0}
   <div class="head"><h2 id="tuneName"></h2><button class="quiet" id="toList">Tunes</button><button class="quiet" id="mySaw">Retune</button></div>
   <div id="parts"><p class="lab" id="l1">Which part</p><div class="pickOne lines" id="lines" role="group" aria-labelledby="l1"></div></div>
   <p class="rate" id="rate"></p>
-  <div><p class="lab" id="l3">Play it with</p><div class="pickOne three" id="by" role="group" aria-labelledby="l3"><button data-v="saw">My saw</button><button data-v="sing">Sing it</button><button data-v="say">Say it</button></div><p class="fine" id="sayNote" hidden style="margin-top:6px"></p></div>
+  <div><p class="lab" id="l3">Play it with</p><div class="pickOne three" id="by" role="group" aria-labelledby="l3"><button data-v="saw">My saw</button><button data-v="sing">My voice</button><button data-v="say">Say it</button></div><p class="fine" id="sayNote" hidden style="margin-top:6px"></p></div>
   <div class="pickOne how" id="how" role="group" aria-label="How the notes move">
    <button data-v="wait">Wait for me<small>Each note stops until you hit it.</small></button>
    <button data-v="roll">Keep rolling<small>The notes never stop. Early or late is fine.</small></button>
@@ -108,6 +113,7 @@ p{margin:0}
 
 <section class="scr" id="play" hidden>
  <div class="bar"><button class="quiet" id="stop">Stop</button><button class="quiet" id="retune">Retune</button><div class="track"><i id="far"></i></div><output id="tally"></output></div>
+ <div class="hear" id="hear" hidden><svg viewBox="0 0 20 28" aria-hidden="true"><path fill="currentColor" d="M10 1a5 5 0 0 0-5 5v7a5 5 0 0 0 10 0V6a5 5 0 0 0-5-5ZM1 12v1a9 9 0 0 0 8 8.9V25H5v2h10v-2h-4v-3.100A9 9 0 0 0 19 13v-1h-2v1a7 7 0 0 1-14 0v-1Z"/></svg><span class="lv"><i id="hearBar"></i></span><b id="hearSay"></b></div>
  <p class="sr" id="said" role="status"></p><canvas id="stage" role="img" aria-label="Notes sliding toward the line"></canvas>
  <div class="keys"><button id="ping">Hear the note</button><button class="quiet" id="skip">Skip it</button><button class="quiet" id="beat">Beat on</button><button class="quiet" id="zoom">Scroll 1x</button></div>
 </section>
