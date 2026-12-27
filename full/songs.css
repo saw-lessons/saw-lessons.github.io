@@ -55,16 +55,17 @@ header h1{margin-bottom:14px}
 }
 .phOnly{display:none!important}
 #site{max-width:670px;margin-bottom:10px}
+#sawSmith{margin-bottom:8px}
 /* one phone screen, about 360 by 640: tune, parts, video, buttons, notes. The rest comes under it. songs.js gives the strip the room that is left */
 @media(max-width:760px){
  .pcOnly{display:none}.phOnly{display:inline-flex!important}.phOnly[hidden]{display:none!important}
  header.band{padding:4px 8px}header .in{display:flex;flex-wrap:wrap;gap:2px 4px}
  header h1,header .in>p,header #now{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
- #allTunes{order:1;flex:1 1 0;height:40px;min-height:40px;margin:0;padding:0 10px;flex-direction:row;justify-content:space-between;gap:8px;font:800 22px/1.1 var(--display);white-space:nowrap}
+ header #allTunes{order:1;flex:1 1 0;height:40px;min-height:40px;margin:0;padding:0 10px;flex-direction:row;justify-content:space-between;gap:8px;font:800 22px/1.1 var(--display);white-space:nowrap}
  #allTunes span{overflow:hidden;text-overflow:ellipsis}#allTunes small{font:700 13px/1 var(--body)}#allTunes i{font:700 18px/1 var(--body);flex:none}
  #allTunes[aria-expanded=true] i{transform:rotate(180deg)}
  #sawSmith,#site{order:2;flex:0 0 auto}#sawSmith,#site .plate{height:40px;min-height:40px;padding:0 10px;font-size:14px;line-height:1.1}
- #sawSmith{width:58px;padding:0 4px;font-size:13px;text-align:center}
+ #sawSmith{margin:0;width:58px;padding:0 4px;font-size:13px;text-align:center}
  #site{display:flex;gap:4px;margin:0}#site .plate{width:58px;padding:0 4px;font-size:13px}#site small{display:none}
  header #songs{order:3;flex:1 0 100%;margin:0}#songs button{min-height:44px;font-size:17px;padding:3px 2px}
  header .in::after{content:"";order:4;flex:0 0 100%;height:0}
@@ -79,6 +80,7 @@ header h1{margin-bottom:14px}
  .two #hear,.two #try,.speeds~#pace,.go #pace,#loop .rep{flex:1 1 60px;width:auto;height:44px;min-height:44px;margin:0;padding:0 2px}
  .two #hear{order:3}.two #try{order:4}#loop .rep{order:5;font:700 15px/1.1 var(--body)}.go #pace{order:6;font-size:15px;line-height:1.1}#pace small{font-size:12px}#loop .rep .rs{display:block;font-size:13px}
  .go .main{font-size:23px;min-height:44px}
+ .go .main.long{font-size:17px;white-space:nowrap}
  .right #roll{order:7;flex-basis:calc(100% + 8px);margin:0 -4px}
  .right #addMine{order:8;width:100%;height:40px;min-height:40px;margin:0;padding:0 8px;font-size:17px}.right #mineBox{order:9;padding:0 4px}
  .right .piece{order:10;padding:0;gap:4px;grid-template-columns:48px minmax(0,1fr) 48px}.piece button{min-height:40px;padding:0}.piece p{font-size:15px;line-height:1.2}

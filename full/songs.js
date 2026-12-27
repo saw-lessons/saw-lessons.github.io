@@ -117,7 +117,7 @@ function stop() {
 }
 function buttons() {
   const h = mode === 'video' || mode === 'hear', t = mode === 'try';
-  $('hear').hidden = !filmReady() && !notes().length; $('try').hidden = !!part.watch; $('hear').textContent = h ? 'Stop' : !filmReady() && ears() ? 'Hear yours' : 'Hear it'; mineBox(); $('hear').classList.toggle('stop', h); $('try').textContent = t ? 'Stop' : 'Try it'; $('try').classList.toggle('stop', t); $('two').classList.toggle('one', $('hear').hidden || !!part.watch); if (FULL) $('litStop').hidden = !h && !t;
+  $('hear').hidden = !filmReady() && !notes().length; $('try').hidden = !!part.watch; $('hear').textContent = h ? 'Stop' : !filmReady() && ears() ? 'Hear yours' : 'Hear it'; mineBox(); $('hear').classList.toggle('stop', h); $('hear').classList.toggle('long', $('hear').textContent === 'Hear yours'); $('try').textContent = t ? 'Stop' : 'Try it'; $('try').classList.toggle('stop', t); $('two').classList.toggle('one', $('hear').hidden || !!part.watch); if (FULL) $('litStop').hidden = !h && !t;
   $('pace').hidden = !!part.watch;
   const r = mode === 'taps' || recVideo; $('rec').textContent = r ? 'Stop' : 'Record my taps'; $('rec').classList.toggle('on', r);
   $('mic').textContent = mode === 'mic' ? 'Stop' : 'Hum it in'; $('mic').classList.toggle('on', mode === 'mic');
@@ -250,7 +250,7 @@ const told = (t, ...b) => $('boxSay').replaceChildren(t, ...b);
 if ($('copy')) $('copy').onclick = async () => { if (!Object.values(kept.notes).some(n => n?.length)) { told('No notes of your own here yet.'); return; } const t = JSON.stringify({saw: 1, notes: kept.notes, home: kept.home}); $('box').value = t; try { await navigator.clipboard.writeText(t); told('Copied.'); } catch { $('box').select(); let ok = false; try { ok = document.execCommand('copy'); } catch {} told(ok ? 'Copied.' : 'Hold your finger on the text, then copy it.'); } };
 /* what comes in is added. A part that has other notes here already is left alone until you say which to keep */
 if ($('paste')) $('paste').onclick = async () => {
-  let t = $('box').value.trim(); if (!t) { try { t = (await navigator.clipboard.readText()).trim(); } catch {} } if (!t) { told('Hold your finger in the box and paste. Then press Paste my notes again.'); $('box').focus(); return; }
+  let t = $('box').value.trim(); if (!t) { told('If your browser asks, tap Allow. Or hold your finger in the box and paste.'); try { t = (await navigator.clipboard.readText()).trim(); } catch {} } if (!t) { told('Hold your finger in the box and paste. Then press Paste my notes again.'); $('box').focus(); return; }
   const N = {}, H = {}, same = (a, b) => a.length === b.length && a.every((n, i) => ['t', 'd', 'm'].every(k => Math.abs(n[k] - b[i][k]) < 1e-6) && (n.v ?? n.d >= 3) === (b[i].v ?? b[i].d >= 3)), ok = n => n && [n.t, n.d, n.m].every(Number.isFinite) && n.t >= 0 && n.d > 0 && n.d <= 64 && n.t < 600 && n.m > 30 && n.m < 110, where = k => { const [s, p] = k.split('/'), a = SONGS.find(x => x.id === s), b = a?.parts.find(x => x.id === p); return b && [a, b]; };
   try { const d = JSON.parse(t); if (d.saw !== 1) throw 0;
     for (const k in d.notes) if (where(k) && Array.isArray(d.notes[k])) { const g = d.notes[k].filter(ok).map(n => ({t: n.t, d: n.d, m: Math.round(n.m), ...(typeof n.v === 'boolean' && {v: n.v})})); if (g.length) N[k] = g; } for (const k in d.home) if (d.home[k] >= 48 && d.home[k] <= 90) H[k] = Math.round(d.home[k]);
