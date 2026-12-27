@@ -58,9 +58,9 @@ input[type=text]{width:100%;min-height:48px;padding:8px 12px;border:0;border-rad
 #tune .lines{display:flex;flex-wrap:wrap}#tune .lines button{flex:1 1 auto;padding:4px 10px;font-size:15px;white-space:nowrap}
 #tune .lines.swipe{flex-wrap:nowrap;overflow-x:auto;margin:0 -14px;padding:0 14px;scrollbar-width:none;overscroll-behavior-x:contain}#tune .lines.swipe::-webkit-scrollbar{display:none}#tune .lines.swipe button{flex:none}
 .line{display:flex;align-items:center;gap:8px}.line .lab{flex:0 0 46px;margin:0;font-size:15px}.line .pickOne{flex:1}
-#phonesRow[hidden]{display:none}.line.wide .lab{flex:0 0 auto}#tune .ownRow button{min-height:42px;padding:4px}#tune .how{grid-template-columns:1fr 1fr}#tune .how button{font-size:18px;align-items:center;text-align:center}#howNote{margin-top:4px;text-align:center}
+#phonesRow[hidden]{display:none}.line.wide .lab{flex:0 0 auto}#tune .ownRow button{min-height:42px;padding:4px}#tune .how{grid-template-columns:1fr 1fr}#tune .how button{font-size:16px;align-items:center;text-align:center}.howRow{display:grid;grid-template-columns:1fr 100px;gap:6px}#zooms{min-height:42px;padding:4px;font-size:16px}.pickOne button:disabled{opacity:.4}#howNote{margin-top:4px;text-align:center}
 #tune .fine,#tune .warn{font-size:15px;line-height:1.25}#tune .warn{padding:6px 10px}#startRow p{font-size:16px}#startRow button{min-height:42px;padding:4px 12px}
-#tune.stuck :is(#also,#quick,#tooWide,#howNote,#startRow){display:none}#tune .foot{padding:8px 0;margin-top:auto;margin-bottom:0}#tune .foot button{min-height:56px;padding:6px}#listen{font-size:16px}
+#tune.long .pad{gap:7px}#tune.long #howNote{display:none}#tune.long #fullRow{margin-top:5px}#tune.stuck :is(#also,#quick,#tooWide,#howNote,#startRow){display:none}#tune .foot{padding:8px 0;margin-top:auto;margin-bottom:0}#tune .foot button{min-height:56px;padding:6px}#listen{font-size:16px}
 #tunes .pad{gap:8px;padding:8px 14px}#tunes .head h2{font-size:26px}#tunes .cats{margin:0 -14px}#tunes .cats button{min-height:58px;font-size:27px;padding:4px}#tunes .cats small{font-size:15px;margin-top:2px}
 #tunes .list{grid-template-columns:1fr 1fr;gap:6px}#tunes .list button{min-height:62px;padding:6px 8px;font-size:15.5px;line-height:1.1;justify-content:space-between;gap:3px;align-items:stretch}
 .list .top{display:block}.list .top small{display:block;font-size:14px;line-height:1.15;margin-top:1px}.list .many{flex-direction:row;align-items:center;justify-content:space-between;font-size:14px}.list .teeth10{width:78px;height:15px}
@@ -70,7 +70,10 @@ input[type=text]{width:100%;min-height:48px;padding:8px 12px;border:0;border-rad
 /* playing */
 #play{overflow:hidden}
 .bar{display:flex;align-items:center;gap:8px;padding:6px 8px;background:var(--ink)}.bar button{min-height:44px;padding:4px 11px}
-.bar .track{flex:1;height:12px;background:var(--iron-3);border-radius:2px;overflow:hidden}.bar .track i{display:block;height:100%;width:0;background:var(--hot)}
+.bar .track{flex:1;height:12px;background:var(--iron-3);border-radius:2px;overflow:hidden}.bar .track{position:relative}.bar .track.long{height:24px}#trip b{position:absolute;inset:0;padding:0 6px;font-size:15px;line-height:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff;text-shadow:0 1px 2px #000}#ticks s{position:absolute;top:0;bottom:0;width:2px;background:var(--ink)}
+#fullRow{display:flex;gap:6px;margin-top:6px}#fullRow[hidden]{display:none}#fullRow button{flex:1;min-height:42px;padding:4px 10px;font-size:16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0 8px;line-height:1.15}#fullRow button small{font-size:14px;font-weight:600}#fullNote{flex:1 0 100%;text-align:left}#fullNote[hidden]{display:none}#fullRow select{flex:0 1 136px;min-width:0;min-height:42px;padding:4px 6px;font:600 16px Barlow,sans-serif;color:var(--text);background:var(--iron-3);border:0;border-radius:3px}#fullRow button[aria-pressed=false]{background:var(--iron-3);color:var(--text);box-shadow:inset 0 -3px #23282c}
+.won{font-style:normal;font-size:14px;font-weight:700;color:var(--spark)}
+.bar .track i{display:block;height:100%;width:0;background:var(--hot)}
 .bar output{font:800 24px/1 var(--display);min-width:62px;text-align:right}
 #stage{flex:1;min-height:0;width:100%;display:block}
 .keys{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;padding:8px 10px;background:var(--ink)}.keys button{min-height:48px;padding:6px}
@@ -106,7 +109,9 @@ input[type=text]{width:100%;min-height:48px;padding:8px 12px;border:0;border-rad
  <div class="pad">
   <div class="head"><h2>Pick a tune</h2></div>
   <div class="cats" id="cats" role="group" aria-label="Kinds of songs. Swipe sideways"></div>
-  <div id="addRow" hidden><button class="main" id="addOne" style="width:100%">Add a song</button><p class="fine" id="noSongs" style="margin-top:8px">Bring the music and its notes, and play any song you like.</p></div>
+  <div id="addRow" hidden><button class="main" id="addOne" style="width:100%">Add a song</button><p class="fine" id="noSongs" style="margin-top:8px">Bring the music and its notes, and play any song you like.</p>
+  <!--SITE--><p class="fine" id="byEar" style="margin-top:8px"><span>Or tap a song in by ear on</span> <a href="../songs/index.html">Your songs</a>.<span> It shows up here.</span></p><!--/SITE-->
+  </div>
   <div class="list" id="list"></div>
  </div>
 </section>
@@ -138,13 +143,14 @@ input[type=text]{width:100%;min-height:48px;padding:8px 12px;border:0;border-rad
 <section class="scr" id="tune" hidden>
  <div class="pad" style="flex:1">
   <div class="head"><div class="name"><h2 id="tuneName"></h2><p class="rate" id="rate"></p></div><button class="quiet" id="toList">Tunes</button><button class="quiet" id="mySaw">Retune</button></div>
-  <div id="parts"><div class="pickOne lines" id="lines" role="group" aria-label="Which part"></div></div>
+  <div id="parts"><div class="pickOne lines" id="lines" role="group" aria-label="Which part"></div>
+   <div id="fullRow" hidden><button id="full" aria-pressed="false"><b id="fullName">The full song</b><small id="fullSay"></small><small id="fullNote" hidden></small></button><select id="fromHere" aria-label="Where to start"></select></div></div>
+  <div class="line"><p class="lab" id="l7">Notes</p><div class="pickOne three" id="level" role="group" aria-labelledby="l7"><button data-v="easy">Easier</button><button data-v="plain">As is</button><button data-v="hard">Harder</button></div></div>
   <div class="line"><p class="lab" id="l3">With</p><div class="pickOne three" id="by" role="group" aria-labelledby="l3"><button data-v="saw">My saw</button><button data-v="sing">My voice</button><button data-v="say">Say it</button></div></div>
   <p class="fine" id="sayNote" hidden></p>
-  <div><div class="pickOne how" id="how" role="group" aria-label="How the notes move"><button data-v="wait">Wait for me</button><button data-v="roll">Keep rolling</button></div><p class="fine" id="howNote"></p></div>
+  <div><div class="howRow"><div class="pickOne how" id="how" role="group" aria-label="How the notes move"><button data-v="wait">Wait for me</button><button data-v="roll">Keep rolling</button></div><button class="quiet" id="zooms" aria-label="Scroll speed: how far apart the notes are">Scroll 1x</button></div><p class="fine" id="howNote"></p></div>
   <div class="line"><p class="lab" id="l2">Speed</p><div class="pickOne speeds" id="speeds" role="group" aria-label="Song speed"><button data-v="0.25">Slowest</button><button data-v="0.5">Slow</button><button data-v="0.75">Middle</button><button data-v="1">Full</button></div></div>
-  <div class="line"><p class="lab" id="l4">Scroll</p><div class="pickOne speeds" id="zooms" role="group" aria-label="Scroll speed"><button data-v="1">1x</button><button data-v="1.5">1.5x</button><button data-v="2">2x</button><button data-v="3">3x</button></div></div>
-  <p class="fine" id="also" hidden>Full pieces writes the F in this tune as E sharp. Same sound.</p>
+  <p class="fine" id="also" hidden>Full pieces calls its F an E sharp. Same sound.</p>
   <p class="fine" id="threes" hidden>A small 3 on a group means three notes in the time of two.</p>
   <p class="fine" id="quick" hidden></p>
   <p class="warn" id="tooWide" hidden></p>
@@ -157,7 +163,7 @@ input[type=text]{width:100%;min-height:48px;padding:8px 12px;border:0;border-rad
 </section>
 
 <section class="scr" id="play" hidden>
- <div class="bar"><button class="quiet" id="stop">Stop</button><button class="quiet" id="retune">Retune</button><div class="track"><i id="far"></i></div><output id="tally"></output></div>
+ <div class="bar"><button class="quiet" id="stop">Stop</button><button class="quiet" id="retune">Retune</button><div class="track" id="trip"><i id="far"></i><span id="ticks" aria-hidden="true"></span><b id="where"></b></div><output id="tally"></output></div>
  <div class="hear" id="hear" hidden><svg viewBox="0 0 20 28" aria-hidden="true"><path fill="currentColor" d="M10 1a5 5 0 0 0-5 5v7a5 5 0 0 0 10 0V6a5 5 0 0 0-5-5ZM1 12v1a9 9 0 0 0 8 8.9V25H5v2h10v-2h-4v-3.100A9 9 0 0 0 19 13v-1h-2v1a7 7 0 0 1-14 0v-1Z"/></svg><span class="lv"><i id="hearBar"></i></span><b id="hearSay"></b></div>
  <p class="sr" id="said" role="status"></p><canvas id="stage" role="img" aria-label="Notes sliding toward the line"></canvas>
  <div class="keys"><button id="ping">Hear the note</button><button class="quiet" id="skip">Skip it</button><button class="quiet" id="sooner" hidden>Notes sooner</button><button class="quiet" id="later" hidden>Notes later</button><button class="quiet" id="beat">Beat on</button><button class="quiet" id="zoom">Scroll 1x</button></div>

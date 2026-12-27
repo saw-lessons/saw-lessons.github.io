@@ -15,7 +15,7 @@ class Forge {
   }
   get now() { return this.x ? this.x.currentTime : 0; }
   get late() { return this.x ? Math.min(.3, this.x.outputLatency || this.x.baseLatency || 0) : 0; }
-  sing(m, t, len, first) { if (!this.x) return; const {v} = this, hz = 440 * 2 ** ((m - 69) / 12); for (const f of v.f) first ? f.setValueAtTime(hz, t) : f.setTargetAtTime(hz, t, .025); v.g.setTargetAtTime(.3, t, .03); v.w.setTargetAtTime(0, t, .02); if (len > .7) v.w.setTargetAtTime(24, t + .3, .12); v.g.setTargetAtTime(.0001, t + len * .85, Math.min(.15, len * .18)); }
+  sing(m, t, len, first, wob) { if (!this.x) return; const {v} = this, hz = 440 * 2 ** ((m - 69) / 12); for (const f of v.f) first ? f.setValueAtTime(hz, t) : f.setTargetAtTime(hz, t, .025); v.g.setTargetAtTime(.3, t, .03); v.w.setTargetAtTime(0, t, .02); if (len > .7) v.w.setTargetAtTime(wob ? 48 : 24, t + (wob ? .2 : .3), .12); v.g.setTargetAtTime(.0001, t + len * .85, Math.min(.15, len * .18)); }
   hush() { if (!this.x) return; const {v} = this, t = this.now; for (const p of [v.g, v.w, ...v.f]) p.cancelScheduledValues(t); v.g.setTargetAtTime(0, t, .05); }
   /* one note to listen to. Gives back how long the mic should ignore it */
   ping(m) { this.wake(); if (!this.x) return 0; this.hush(); this.sing(m, this.now + .02, .9, true); return 1.35; }
