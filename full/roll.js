@@ -112,6 +112,11 @@ class SongRoll {
   }
   at(beat, playing = true) { this.beat = beat; this.playing = playing; this.draw(); }
   x(t) { return this.x0 + (this.o.still ? t * this.px + Math.floor(t / this.o.bar + 1e-6) * (this.gap || 0) : (t - this.beat) * this.px); }     // a standing sheet has a little air at every bar line
+  fit() {
+    const h = this.ha, thick = row => Math.min(34, Math.max(20, row * 2)); let [lo, hi] = this.range(), row = h / (hi - lo), bh = thick(row); const N = this.o.notes.map(n => n.m - this.o.home), a = Math.min(...N), b = Math.max(...N), edge = bh / 2 + 2;
+    if (N.length && ((a - lo) * row < edge || (hi - b) * row < edge)) { row = Math.min(row, (h - 2 * edge) / (b - a || 1)); lo = a - Math.max(edge, Math.min((a - lo) * row, h - edge - (b - a) * row)) / row; hi = lo + h / row; }
+    return {lo, hi, row, bh};
+  }
   range() {
     let lo = this.o.low, hi = this.o.high;
     for (const n of this.o.notes) { lo = Math.min(lo, n.m - this.o.home); hi = Math.max(hi, n.m - this.o.home); }
@@ -137,8 +142,8 @@ class SongRoll {
   draw() { if (!this.w) return; if (this.o.roller) this.drawBar(); if (this.o.sheet) this.drawSheet(); }
 
   drawBar() {
-    const c = this.a.getContext('2d'), {w, ha: h, o, style: S} = this, [lo, hi] = this.range(), row = h / (hi - lo);
-    const y = m => h - (m - o.home - lo) * row, key = keyOf(o.home, o.scale), bh = Math.min(34, Math.max(20, row * 2));
+    const c = this.a.getContext('2d'), {w, ha: h, o, style: S} = this, {lo, hi, row, bh} = this.fit();
+    const y = m => h - (m - o.home - lo) * row, key = keyOf(o.home, o.scale);
     c.setTransform(this.r, 0, 0, this.r, 0, 0); c.fillStyle = S.iron; c.fillRect(0, 0, w, h);
     for (let n = Math.ceil(lo); n <= hi; n++) {
       const deg = number(o.home + n, o.home, o.scale); if (/½/.test(deg.n)) continue;
@@ -208,7 +213,7 @@ class SongRoll {
   }
   /* sparks jump off the line when a note starts */
   sparks(c, y) {
-    if (this.o.sparks === false || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+    if (this.o.sparks === false || matchMedia('(prefers-reduced-motion:reduce)').matches) return; if (!this.playing) { this.fly = []; this.t0 = 0; return; }
     const t = performance.now(), dt = Math.min(.05, (t - (this.t0 || t)) / 1000), beats = this.o.pulse && (!this.o.notes.length || this.both), b = Math.floor(this.beat + .02), n = !this.playing ? null : beats ? this.beat < -.02 ? null : {t: b % this.o.beats, m: 0} : this.now(); this.t0 = t;
     const id = n && Math.floor(this.beat / this.o.beats) + ':' + n.t;
     if (n && id !== this.lit) for (let i = 0; i < (beats && b % this.o.bar ? 9 : 26); i++) { const a = -Math.PI * (.1 + Math.random() * .8), v = 90 + Math.random() * 260; this.fly.push({x: this.x0, y: beats ? this.ha / 2 : y(n.m), vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: .35 + Math.random() * .5, L: .85}); }
@@ -332,7 +337,7 @@ class SongRoll {
     el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
   }
   hitX(e) { const x = e.clientX - this.el.getBoundingClientRect().left, t = mod(this.beat + (x - this.x0) / this.px, this.o.beats); return this.o.notes.findIndex(n => t >= n.t && t < n.t + n.d); }
-  hit(e) { const i = this.hitX(e); if (i < 0 || this.both) return i; const [lo, hi] = this.range(), y = e.clientY - this.a.getBoundingClientRect().top, ny = this.ha - (this.o.notes[i].m - this.o.home - lo) * this.ha / (hi - lo); return Math.abs(y - ny) < 30 ? i : -1; }
+  hit(e) { const i = this.hitX(e); if (i < 0 || this.both) return i; const {lo, row} = this.fit(), y = e.clientY - this.a.getBoundingClientRect().top, ny = this.ha - (this.o.notes[i].m - this.o.home - lo) * row; return Math.abs(y - ny) < 30 ? i : -1; }
 }
 Object.assign(SongRoll, {tune, guide, sing, midi, number, spell, keyOf, SCALES});
 window.SongRoll = SongRoll;

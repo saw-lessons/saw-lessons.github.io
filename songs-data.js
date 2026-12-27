@@ -39,11 +39,11 @@ window.SONGS = [
     score: {at: '38235231/scores/5354106', by: 'Unregistered_user', key: 'D minor'}, parts: [
     {id: 'start', name: 'The start', start: 4, stop: 32, look: 'the original, the first verse'},
     {id: 'metal', name: 'Dark and bluesy', by: 'Small Town Titans', video: '-cUz-zAATNI', start: 0, stop: 282, watch: true}]},
-  {id: 'carol-of-the-bells', name: 'Carol of the Bells', by: 'Leontovych', free: true, bpm: 120, bar: 3, key: 'Am', parts: [
+  {id: 'carol-of-the-bells', name: 'Carol of the Bells', by: 'Leontovych', free: true, bpm: 144, bar: 3, key: 'Bm', parts: [
     {id: 'bells', name: 'The famous bit', bars: 4, role: 'Quick', tune: '1 L7:.5 1:.5 L6 1 L7:.5 1:.5 L6 1 L7:.5 1:.5 L6 1 L7:.5 1:.5 L6'},
     {id: 'long', name: 'Long notes', bars: 4, role: 'Backing part', tune: 'L6:3 L5:3 L4:3 L3:3'},
     {id: 'higher', name: 'Same shape, higher', bars: 4, tune: '3 2:.5 3:.5 1 3 2:.5 3:.5 1 3 2:.5 3:.5 1 3 2:.5 3:.5 1'},
-    {id: 'big', name: 'The big one', bars: 4, tune: '6 6:.5 6:.5 5:.5 4:.5 3 3:.5 3:.5 2:.5 1:.5 2 2:.5 2:.5 3:.5 2:.5 1 L7:.5 1:.5 L6'},
+    {id: 'big', name: 'The big one', bars: 4, tune: '6 6:.5 6:.5 5:.5 4:.5 3 3:.5 3:.5 2:.5 1:.5 2 2:.5 2:.5 3:.5 2:.5 L6 L6:.5 L6:.5 L6'},
     {id: 'metal', name: 'Metal version', by: 'August Burns Red', video: 'lanzeMEEgYM', start: 0, stop: 168, watch: true}]},
   {id: 'jingle-bell-rock', name: 'Jingle Bell Rock', by: 'Bobby Helms', bpm: 120, key: 'D', video: 'Gqwk7uR1BI8', easy: 'middle', parts: [
     {id: 'intro', name: 'Intro', start: 0, stop: 8, look: 'the electric guitar, before any singing. Guitar takes this one', role: 'Backing part', rough: true},
