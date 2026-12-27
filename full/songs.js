@@ -34,7 +34,7 @@ const all = () => kept.notes[key()] || (part.tune ? SongRoll.tune(part.tune, {ho
 const LEVELS = [['beginner', 'Beginner', '4 bars, slow'], ['medium', 'Medium', 'the whole part'], ['full', 'Full', FULL ? 'every bar' : 'full speed']], level = () => linked || kept.level || 'beginner', plan = () => Levels.plan(song, level());
 const ears = () => !song.free && !!kept.notes[key()]?.length;                              // notes the person tapped in themselves: green, never thinned out, only on this device
 /* Full pieces: always the real notes. Beginner is slow and short, and Fewer notes thins them out. Everything 5 bars or shorter opens whole */
-const startOf = p => FULL && plan().bars && beatsOf(p) / song.bar > 5 ? 0 : -1, signs = () => !fewer;
+const startOf = p => FULL && !p.sections && plan().bars && beatsOf(p) / song.bar > 5 ? 0 : -1, signs = () => !fewer;
 const shown = () => FULL ? fewer ? Levels.make(all(), 'beginner', {bar: song.bar, bpm: song.bpm}) : all() : level() === 'full' || ears() ? all() : Levels.make(all(), level(), {bar: song.bar, bpm: song.bpm});
 const toLevel = l => { if (mode) stop(); linked = ''; kept.level = l; save(); go(song, part, FULL ? startOf(part) : plan().bars && pieces() > 1 ? 0 : -1); $('speeds').querySelector(`[data-r="${plan().rate}"]`)?.click(); };
 const toFull = () => { if (FULL || level() === 'full' || ears() || !all().length) return; kept.level = 'full'; save(); show(); };            // changing a note always changes the full version
@@ -47,6 +47,14 @@ const timed = () => part.start != null, matched = () => !part.apart && timed() &
 const time = () => (part.start || 0) + (lag() || 0) + at0() * 60 / song.bpm;                        // seconds in the video
 
 const printOf = L => ({...part.print, time: null, marks: signs() ? (part.print?.marks || []).filter(m => m.t >= at0() && m.t < at0() + L).map(m => ({...m, t: m.t - at0()})) : []});          // how the old print shows it
+/* a full song has named sections, to jump in at. It never stops at them. The sheet under it shows the section that plays */
+let sect = 0, began = 0;
+const headOf = i => { const s = part.sections[i]; return s.from ?? s.at; };      // a small note or two before the bar line belong to the section, so it starts with those
+const sectionOf = b => part.sections ? Math.max(0, part.sections.findLastIndex(s => (s.from ?? s.at) <= b + .02)) : 0;
+function sheetPage() { const S = part.sections, a = S?.[sect]; $('scoreBand').querySelector('h2').textContent = S ? `The sheet: ${a.name}` : 'The whole sheet'; $('scoreBand').querySelector('p').textContent = S ? 'It turns the page by itself. Tap a line to hear it from there.' : 'Tap a line to hear it. Each note lights up as it plays.';
+  Score.show({notes: shown(), beats: beatsOf(part), from: a && (a.from != null ? a.at - song.bar : a.at), to: S?.[sect + 1]?.at, bar: song.bar, home: home(), print: {...part.print, marks: signs() ? part.print?.marks : []}}); }
+function listSections() { const S = part.sections || [], el = $('sections'); el.hidden = !S.length; if (el.dataset.k !== key()) { el.dataset.k = key(); el.innerHTML = S.map((s, i) => `<button class="quiet" data-i="${i}">${s.name}</button>`).join(''); }
+  el.querySelectorAll('button').forEach((b, i) => { b.classList.toggle('on', i === sect); b.setAttribute('aria-pressed', i === sect); }); el.style.setProperty('--cols', S.length > 4 ? Math.min(4, Math.ceil(S.length / 2)) : S.length); el.classList.toggle('rows2', S.length > 4); }
 /* ---- drawing ---- */
 function show() {
   const N = notes(), L = size();
@@ -56,13 +64,13 @@ function show() {
   $('songs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.id === song.id));
   $('parts').hidden = song.parts.length < 2;
   $('parts').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.id === part.id));
-  for (const id of ['tapBand', 'right', 'speeds2']) $(id).hidden = !!part.watch; $('stage').classList.toggle('nofilm', !!part.watch || !film()); $('piece').hidden = (!!part.tune && !FULL) || pieces() < 2; $('now').textContent = [song.name, song.game].filter(Boolean).join(': '); $('by').textContent = [song.goal ? 'The goal' : '', part.by || song.by, part.watch ? '' : `${Math.round(song.bpm)} ${FULL ? 'clicks' : 'beats'} a minute`].filter(Boolean).join(', '); $('pieceName').textContent = part.tune && !FULL ? '' : `${part.name}, ${piece < 0 ? `all ${long()}` : `bars ${at0() / song.bar + 1} to ${(at0() + size()) / song.bar}`}`;
+  for (const id of ['tapBand', 'right', 'speeds2']) $(id).hidden = !!part.watch; $('stage').classList.toggle('nofilm', !!part.watch || !film()); $('piece').hidden = (!!part.tune && !FULL) || pieces() < 2 || !!part.sections; $('now').textContent = [song.name, song.game].filter(Boolean).join(': '); $('by').textContent = [song.goal ? 'The goal' : '', part.by || song.by, part.watch ? '' : `${Math.round(song.bpm)} ${FULL ? 'clicks' : 'beats'} a minute`].filter(Boolean).join(', '); $('pieceName').textContent = part.tune && !FULL ? '' : `${part.name}, ${piece < 0 ? `all ${long()}` : `bars ${at0() / song.bar + 1} to ${(at0() + size()) / song.bar}`}`;
   pickName(); $('beat').hidden = !!part.uneven; $('prev').disabled = piece < 0; $('next').disabled = piece >= pieces() - 1;
   $('undo').disabled = !(back[key()] || []).length; $('redo').disabled = !(fwd[key()] || []).length;
   $('wob').disabled = sel < 0; $('wob').setAttribute('aria-pressed', !!(N[sel] && (N[sel].v ?? N[sel].d >= 3)));
   $('padHead').textContent = sel < 0 ? 'Fine-tune your notes' : 'Change this note';
-  $('levels').hidden = !!part.watch; $('levels').querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.l === level()); b.setAttribute('aria-pressed', b.dataset.l === level()); });
-  if (FULL) { Score.show({notes: shown(), beats: beatsOf(part), bar: song.bar, home: home(), print: {...part.print, marks: signs() ? part.print?.marks : []}}); lit(); extras(); } mineBox(); tvText(); sheetText(); scoreText(); buttons(); if (phone() && !mode) { const was = roll.ha + roll.hb; fitRoll(); if (roll.w && was !== tallNow()) roll.size(); }
+  $('levels').hidden = !!part.watch || !!part.sections; $('levels').querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.l === level()); b.setAttribute('aria-pressed', b.dataset.l === level()); });
+  if (FULL) { if (!mode) sect = sectionOf(cursor); listSections(); sheetPage(); lit(); extras(); } mineBox(); tvText(); sheetText(); scoreText(); buttons(); if (phone() && !mode) { const was = roll.ha + roll.hb; fitRoll(); if (roll.w && was !== tallNow()) roll.size(); }
 }
 function face() {                                   // the big number on the saw blade
   const n = live || (mode ? roll.now() : notes()[sel] || notes().find(n => n.t >= cursor) || null), p = mode && band.on ? band.pos() : 0;
@@ -72,12 +80,12 @@ function face() {                                   // the big number on the saw
 }
 /* the note to name at this beat. Its name stays up until the next note starts. null = a real rest, a quarter of a beat or more */
 function sounding(p) {
-  const N = notes(), i = N.findLastIndex(n => n.t <= p + .001), n = N[i], end = n ? n.t + n.d : 0, next = N[i + 1]?.t ?? size();
+  const N = mode ? band.notes : notes(), i = N.findLastIndex(n => n.t <= p + .001), n = N[i], end = n ? n.t + n.d : 0, next = N[i + 1]?.t ?? size();
   return n && p < end - .001 ? n : next - end >= .25 - .001 ? null : n || N[0] || null;
 }
 /* Full pieces: the note that sounds now, spelled out, and lit on the whole sheet */
 function lit() {
-  if (!FULL) return; const on = mode === 'hear' || mode === 'try', b = on && band.on ? band.pos() : -1, go = b >= -.02, n = on ? go ? sounding(((b % size()) + size()) % size()) : null : notes()[sel] || null; Score.at(go ? ((b % size()) + size()) % size() + at0() : -1);
+  if (!FULL) return; const on = mode === 'hear' || mode === 'try', b = on && band.on ? band.pos() : -1, go = b >= -.02, n = on ? go ? sounding(((b % size()) + size()) % size()) : null : notes()[sel] || null; if (on && part.sections) { const s = sectionOf(Math.max(b, began) % size()); if (s !== sect) { sect = s; listSections(); sheetPage(); } } Score.at(go ? ((b % size()) + size()) % size() + at0() : -1);
   const k = SongRoll.keyOf(home(), song.scale), s = n && SongRoll.spell(n.m, k, 0, n.bend); Score.say(n && {sing: SongRoll.sing(n.m, home(), n.bend), name: s.name, step: s.step}, on ? go ? 'Silence. Keep counting.' : 'Get ready' : '');
 }
 function frame() {
@@ -96,9 +104,11 @@ async function play(as, stay) {
   if (mode) { const same = mode === as; stop(); if (same) return; }
   SawLoop.hush(); sel = -1; mode = as; buttons(); if (stay) {} else if (FULL) bring(); else if (phone() && !(kept.open && !song.free)) backUp(); else if (as === 'try') kept.open && !song.free ? SongSnip.inView($('roll'), $('mineBox')) : SongSnip.inView($('two'), $('roll')); if (as === 'taps' || as === 'mic') show();
   try {
+    /* a section that starts just before the bar line: the count runs through that bar, up to its first note */
+    const early = part.sections?.some(s => s.from === cursor), from = as !== 'hear' && as !== 'try' || cursor >= size() - .5 ? 0 : early ? Math.floor(cursor) : Math.floor(cursor / line()) * line(); began = early ? cursor : from;
     band.clickOn = clickOn && as !== 'hear'; band.beatOn = drumsOn && !part.uneven; band.tuneOn = tuneOn || as === 'hear';
     if (as === 'mic') { await band.wake(); ear = new Ear(band.ctx); await ear.open(); frames = []; roll.o.trace = []; }
-    await band.start({bpm: song.bpm, rate: band.rate, bar: line(), beats: size(), notes: as === 'mic' ? [] : notes(), from: (as === 'hear' || as === 'try') && cursor < size() - .5 ? Math.floor(cursor / line()) * line() : 0, countIn: FULL ? song.bar % 3 ? 4 : 3 : song.bar});
+    await band.start({bpm: song.bpm, rate: band.rate, bar: line(), beats: size(), notes: as === 'mic' ? [] : notes(), from, countIn: early ? from % song.bar || song.bar : FULL ? song.bar % 3 ? 4 : 3 : song.bar});
   } catch (e) { mode = ''; buttons(); say(as === 'mic' ? 'The mic is off. Allow it in your browser, then try again.' : 'Sound would not start. Tap the button again.'); return; }
   try { lock = await navigator.wakeLock?.request('screen'); } catch {}
   if (as === 'taps') say('Tap the numbers in time. It goes round until you stop.');
@@ -113,7 +123,7 @@ function stop() {
     ear.close(); const r = Ear.notes(frames, {beats: size(), home: home(), scale: song.scale}); roll.o.trace = [];
     if (r.notes.length) { if (r.home !== home() && !notes().length) { kept.home[song.id] = r.home - turn(); } write(r.notes); say('That is what I heard. Tap a block to fix it.'); } else say('I heard no clear notes. Try closer to the mic.');
   } else if (was === 'taps') say('Kept. Tap a block to fix it.');
-  cursor = 0; buttons(); show();
+  cursor = part.sections ? headOf(sect) : 0; buttons(); show();
 }
 function buttons() {
   const h = mode === 'video' || mode === 'hear', t = mode === 'try';
@@ -296,7 +306,7 @@ const tallNow = () => [roll.o.barHeight, roll.o.sheetHeight].reduce((a, h) => a 
 /* on a phone the strip takes what is left under the video and the buttons. The note's name (or the green button) joins the first screen when there is room */
 let top0 = 0;
 function fitPhone() {
-  if ($('songs').hidden && !$('parts').classList.contains('all')) top0 = $('roll').getBoundingClientRect().top + (window.scrollY || 0) || top0; const H = Math.min(innerHeight, document.documentElement.clientHeight || innerHeight), room = H - (top0 || 390) - 6, tall = Math.max(200, Math.min(400, room - 44 >= 230 ? room - 44 : room));
+  if ($('songs').hidden && !$('parts').classList.contains('all')) top0 = $('roll').getBoundingClientRect().top + (window.scrollY || 0) || top0; const H = Math.min(innerHeight, document.documentElement.clientHeight || innerHeight), room = H - (top0 || 390) - 6, tall = Math.max(part.sections?.length > 4 ? 172 : 200, Math.min(400, room - 44 >= (part.sections ? part.sections.length > 4 ? 185 : 210 : 230) ? room - 44 : room));
   roll.o.saws = tall >= 250; roll.o.sawH = tall >= 330 ? 68 : 44; const left = tall - 56 - (roll.o.saws ? roll.o.sawH : 0), sheet = Math.min(136, Math.round(left * .58)); roll.o.sheetHeight = sheet; roll.o.barHeight = Math.min(160, left - sheet);
 }
 function fitRoll() {
@@ -311,7 +321,8 @@ $('allParts').onclick = () => allParts(!$('parts').classList.contains('all'));
 $('allTunes').onclick = () => { fold(!$('songs').hidden); if (!$('songs').hidden) $('songs').scrollIntoView?.({block: 'nearest'}); };
 if (FULL) {
   $('src').innerHTML = SONGS.map(s => `<p><b>${s.name}.</b> ${s.src}</p>`).join('') + '<p>Speeds are ours. The videos loop by themselves, on the players\' own channels. Nobody here has timed them by ear.</p>';
-  Score.onLine = t => { if (mode) stop(); if (piece >= 0) go(song, part, -1); cursor = t; play('hear', true); };
+  Score.onLine = t => { if (mode) stop(); if (piece >= 0) go(song, part, -1); cursor = part.sections ? Math.max(t, headOf(sect)) : t; play('hear', true); };
+  $('sections').onclick = e => { const b = e.target.closest('button'), as = mode; if (!b) return; if (mode) stop(); cursor = headOf(b.dataset.i); show(); if (as === 'hear' || as === 'try') play(as, true); };
   $('litStop').onclick = () => stop(); 
   $('fewer').onclick = () => { if (mode) stop(); fewer = !fewer; sel = -1; show(); };
   $('clips').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (mode) stop(); clip = +b.dataset.i; aim(); show(); if (phone()) land(true); };
@@ -320,7 +331,7 @@ if (FULL) {
 addEventListener('resize', () => { settle(); fold(phone() ? $('songs').hidden || !$('allTunes').firstElementChild : FULL && $('songs').hidden); if (!$('parts').classList.contains('all') || !phone()) showPart(); fitRoll(); show(); roll.size(); }); settle(); fold(phone() || !!kept.song); fitRoll();
 /* songs.html#sonne opens that song at its intro, #sonne/chorus at that part. On the Full pieces page a named part opens whole, with every sign, on Full, slowly, in its own key */
 let named = false;
-const fromHash = () => { const [id, bit] = location.hash.slice(1).split('/'), s = SONGS.find(x => x.id === id || x.link === id); if (s) { song = s; const p = s.parts.find(p => p.id === bit); named = !!p; part = p || s.parts[0]; } return !!s; };
+const fromHash = () => { const [id, bit] = location.hash.slice(1).split('/'), s = SONGS.find(x => x.id === id || x.link === id); if (s) { song = s; const p = s.parts.find(p => p.id === bit) || (bit === 'whole' && s.parts.find(p => p.id === 'full')); named = !!p; part = p || s.parts[0]; } return !!s; };
 const toHash = () => { if (FULL) { fold(true); delete kept.home[song.id]; linked = named ? 'full' : ''; } go(song, part, FULL ? named ? -1 : startOf(part) : -1); if (FULL && named) $('speeds').querySelector('[data-r="0.5"]')?.click(); if (FULL && part.strip && named) bring(true); else land(); };
 if (fromHash()) { if (FULL) { toHash(); addEventListener('load', toHash, {once: true}); } else { go(song, part); toLevel(level()); land(); } } else { go(song, part); toLevel(level()); }
 addEventListener('hashchange', () => { if (fromHash()) toHash(); });

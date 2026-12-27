@@ -56,6 +56,7 @@ header h1{margin-bottom:14px}
 .phOnly{display:none!important}
 #site{max-width:670px;margin-bottom:10px}
 #sawSmith{margin-bottom:8px}
+#sections{display:flex;flex-wrap:wrap;gap:4px;padding:6px 8px}#sections[hidden]{display:none}#sections button{min-height:36px;padding:2px 12px;font-size:15px;white-space:nowrap}#sections .on{background:var(--spark);color:var(--ink);box-shadow:inset 0 -3px #dfa955}
 /* one phone screen, about 360 by 640: tune, parts, video, buttons, notes. The rest comes under it. songs.js gives the strip the room that is left */
 @media(max-width:760px){
  .pcOnly{display:none}.phOnly{display:inline-flex!important}.phOnly[hidden]{display:none!important}
@@ -85,6 +86,7 @@ header h1{margin-bottom:14px}
  .right #addMine{order:8;width:100%;height:40px;min-height:40px;margin:0;padding:0 8px;font-size:17px}.right #mineBox{order:9;padding:0 4px}
  .right .piece{order:10;padding:0;gap:4px;grid-template-columns:48px minmax(0,1fr) 48px}.piece button{min-height:40px;padding:0}.piece p{font-size:15px;line-height:1.2}
  #loop .out{order:12;padding:4px;font-size:15px}
+ .right #sections{order:6;display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));gap:4px;padding:0}.right #sections[hidden]{display:none}#sections button{min-height:0;height:36px;padding:0 2px;font-size:13px;line-height:1.05;white-space:normal}#sections.rows2 button{height:30px}
  .right #levels{order:13;margin:0;max-width:none;gap:4px}#levels button{min-height:44px;padding:2px;font-size:16px;line-height:1.1}#levels small{font-size:12px}
  .speeds #click{order:15;flex:1 1 80px;min-height:44px}.go .vol{order:16;flex:2 1 180px;margin:0;align-self:center}
  .right #by{order:17;margin:4px;font-size:15px}.right #sheet{order:18}
