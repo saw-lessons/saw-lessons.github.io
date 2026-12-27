@@ -97,8 +97,8 @@ class SawLoop {
   open(then) {
     if (this.o.preview || !this.o.video || !navigator.onLine || this.p) return; this.p = 1; if (then) this.then = true;
     load().then(() => { this.on = this.o.video;
-      const p = new YT.Player(this.tv.querySelector('.spot'), {width: '100%', height: '100%', videoId: this.o.video, playerVars: {playsinline: 1, rel: 0, start: Math.floor(this.o.start || 0)}, events: {
-        onReady: () => { this.p = p; this.ready = true; if (this.o.video && this.on !== this.o.video) this.cue(); this.face(); this.o.onReady?.(); if (this.then) { this.then = false; this.play(); } },
+      const p = new YT.Player(this.tv.querySelector('.spot'), {width: '100%', height: '100%', videoId: this.o.video, playerVars: {...((this.ccMade = !!this.o.cc) ? {cc_load_policy: 1, cc_lang_pref: 'en'} : {}), playsinline: 1, rel: 0, start: Math.floor(this.o.start || 0)}, events: {
+        onReady: () => { if (this.remake && this.ccMade !== !!this.o.cc) { this.remake(p); return; } this.p = p; this.ready = true; if (this.o.video && this.on !== this.o.video) this.cue(); this.face(); this.o.onReady?.(); if (this.then) { this.then = false; this.play(); } },
         onStateChange: e => { this.state = e.data; if (e.data === 1) this.began(); else if (e.data === 0 && this.playing && this.round) { this.jump(); p.playVideo(); } else if (e.data === 2 || e.data === 0) this.halt(); },
         onError: () => { this.bad = true; this.halt(); this.face(); this.o.onReady?.(); }}}); }, () => { this.p = null; this.bad = true; this.face(); });
   }
