@@ -44,6 +44,12 @@
   "player/sweet-spot.svg",
   "player/wobble-loop.svg",
   "roll.js",
+  "saw-smith/core.js",
+  "saw-smith/draw.js",
+  "saw-smith/game.js",
+  "saw-smith/index.html",
+  "saw-smith/sound.js",
+  "saw-smith/tunes.js",
   "snip.js",
   "songs-data.js",
   "sound.js"
