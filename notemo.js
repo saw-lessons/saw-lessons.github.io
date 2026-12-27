@@ -75,7 +75,8 @@ const make = (t, c, x) => { const e = document.createElement(t); if (c) e.classN
 const N = {playing: () => false}, S = {slots: [], where: null, on: false, tries: [], name: ''};
 const SAY = 'It goes by the nearest piano note, not the song’s or the video’s. Keep headphones on, or it hears the video. Nothing is recorded or sent.', EAR = 'In tune isn’t always the right note. Your ear knows.', SAME = 'All off by the same bit. The tune can still be right.';
 let box, word, fill, bulb, letter, tries, cmp, note, ear, ctx, stream, look, buf, timer, begun, lastHeard, lock;
-const build = () => { const s = make('style'); s.textContent = CSS; document.head.prepend(s); box = make('div', 'nm'); box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Notemometer');
+const dress = () => { if (document.getElementById('nm-css')) return; const s = make('style'); s.id = 'nm-css'; s.textContent = CSS; document.head.prepend(s); };
+const build = () => { box = make('div', 'nm'); box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Notemometer');
   box.innerHTML = `<svg viewBox="0 0 92 210" aria-hidden="true">${TUBE}</svg><div class="nmWord"></div><div class="nmTries"></div><p class="nmCmp" role="status"></p><p class="nmTurn">Stand your phone up to see the video too.</p><p class="nmNote" hidden></p><div class="nmEnd"><p class="nmSmall"></p><button class="quiet">Mic off</button></div>`;
   const q = c => box.querySelector(c); word = q('.nmWord'); fill = q('.fill'); bulb = q('circle'); letter = q('text'); tries = q('.nmTries'); cmp = q('.nmCmp'); note = q('.nmNote'); q('.nmSmall').textContent = SAY; q('button').onclick = () => N.stop(); };
 const put = el => { S.where?.go && (S.where.go.hidden = false); S.where = el; el.go.hidden = true; el.append(box); };
@@ -109,7 +110,7 @@ const start = async el => {
   S.on = true; lastHeard = performance.now() / 1000; tell(extra); face({word: ''}); draw(); clearInterval(timer); timer = setInterval(tick, 33); navigator.wakeLock?.request('screen').then(l => { if (S.on) lock = l; else l.release(); }).catch(() => {});
 };
 N.stop = why => { begun = null; stopMic(); S.on = false; const w = S.where; S.where = null; if (!w) return; box.remove(); w.go.hidden = false; w.why.textContent = why && typeof why === 'string' ? why : ''; w.why.hidden = !w.why.textContent; };
-N.slot = el => { if (el.go) return el; el.classList.add('nmSlot'); el.go = make('button', 'nmGo'); el.go.innerHTML = ICON + '<span>Notemometer</span>'; el.why = make('p', 'nmWhy'); el.why.hidden = true; el.why.style.cssText = 'margin:6px 0 0;font-weight:700;max-width:none'; el.append(el.go, el.why); el.go.onclick = () => { el.why.hidden = true; if (!box) build(); start(el); }; return el; };
+N.slot = el => { if (el.go) return el; dress(); el.classList.add('nmSlot'); el.go = make('button', 'nmGo'); el.go.innerHTML = ICON + '<span>Notemometer</span>'; el.why = make('p', 'nmWhy'); el.why.hidden = true; el.why.style.cssText = 'margin:6px 0 0;font-weight:700;max-width:none'; el.append(el.go, el.why); el.go.onclick = () => { el.why.hidden = true; if (!box) build(); start(el); }; return el; };
 N.at = (el, name) => { if (!S.on || !el?.go) return; if (S.where !== el) put(el); else if (S.name === name && S.tries.length) return; S.name = name; fresh(); };
 /* the page changed: if the open gauge can't be seen any more, the mic goes off */
 N.check = () => { if (S.where?.closest('[hidden]')) N.stop(); };
