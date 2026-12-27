@@ -27,7 +27,7 @@ const fromFile = () => { const f = fileOf(); if (!f || part.start == null) retur
   return f.notes.filter(n => n[0] + n[1] > a && n[0] < z).map(([t, d, m]) => { const s = Math.max(t, a); return {t: s - a, d: Math.min(t + d, z) - s, m: m + up}; }); };
 const all = () => kept.notes[key()] || (part.tune ? SongRoll.tune(part.tune, {home: home(), scale: song.scale}) : fromFile());
 /* ---- beginner, medium, full (levels.js) ---- */
-const LEVELS = [['beginner', 'Beginner', '4 bars, slow'], ['medium', 'Medium', 'the whole part'], ['full', 'Full', 'every bar']], level = () => linked || kept.level || 'beginner', plan = () => Levels.plan(song, level());
+const LEVELS = [['beginner', 'Beginner', '4 bars, slow'], ['medium', 'Medium', 'the whole part'], ['full', 'Full', FULL ? 'every bar' : 'full speed']], level = () => linked || kept.level || 'beginner', plan = () => Levels.plan(song, level());
 const ears = () => !song.free && !!kept.notes[key()]?.length;                              // notes the person tapped in themselves: green, never thinned out, only on this device
 /* Full lesson: always the real notes. Beginner is slow and short, and Fewer notes thins them out. Everything 5 bars or shorter opens whole */
 const startOf = p => FULL && plan().bars && beatsOf(p) / song.bar > 5 ? 0 : -1, signs = () => !fewer;
@@ -66,10 +66,15 @@ function face() {                                   // the big number on the saw
   const l = n && SongRoll.number(n.m, home(), song.scale);
   $('nowNum').textContent = l ? l.n : ''; $('nowName').textContent = l ? (l.low ? 'low ' : '') + SongRoll.spell(n.m, SongRoll.keyOf(home(), song.scale), 0, n.bend).name : '';
 }
+/* the note to name at this beat. Its name stays up until the next note starts. null = a real rest, a quarter of a beat or more */
+function sounding(p) {
+  const N = notes(), i = N.findLastIndex(n => n.t <= p + .001), n = N[i], end = n ? n.t + n.d : 0, next = N[i + 1]?.t ?? size();
+  return n && p < end - .001 ? n : next - end >= .25 - .001 ? null : n || N[0] || null;
+}
 /* Full lesson: the note that sounds now, spelled out, and lit on the whole sheet */
 function lit() {
-  if (!FULL) return; const on = mode === 'hear' || mode === 'try', b = on && band.on ? band.pos() : -1, go = b >= -.02, n = on ? go ? roll.now() : null : notes()[sel] || null; Score.at(go ? ((b % size()) + size()) % size() + at0() : -1);
-  const k = SongRoll.keyOf(home(), song.scale), s = n && SongRoll.spell(n.m, k, 0, n.bend); Score.say(n && {sing: SongRoll.sing(n.m, home(), n.bend), name: s.name, step: s.step});
+  if (!FULL) return; const on = mode === 'hear' || mode === 'try', b = on && band.on ? band.pos() : -1, go = b >= -.02, n = on ? go ? sounding(((b % size()) + size()) % size()) : null : notes()[sel] || null; Score.at(go ? ((b % size()) + size()) % size() + at0() : -1);
+  const k = SongRoll.keyOf(home(), song.scale), s = n && SongRoll.spell(n.m, k, 0, n.bend); Score.say(n && {sing: SongRoll.sing(n.m, home(), n.bend), name: s.name, step: s.step}, on ? go ? 'Silence. Keep counting.' : 'Get ready' : '');
 }
 function frame() {
   if (!mode) return;

@@ -1,5 +1,5 @@
 /* score.js: the whole tune on the staff, line under line, for the Full lesson page. Needs roll.js.
-   Score.show({notes, beats, bar, home})  draws it.   Score.at(beat) lights the note that sounds, -1 for none.   Score.say({sing, name, step}) spells it out
+   Score.show({notes, beats, bar, home})  draws it.   Score.at(beat) lights the note that sounds, -1 for none.   Score.say({sing, name, step}, words) spells it out, or shows the words when no note sounds
    Score.onLine = beat => {...}  a line was tapped. Only for tunes that are free to print. */
 const Score = (() => {
   const $ = id => document.getElementById(id), NTH = ['1st', '2nd', '3rd', '4th', '5th'];
@@ -23,6 +23,6 @@ const Score = (() => {
     was = null;
   }
   function at(beat) { for (const l of lines) { const p = beat - l.t0, n = beat >= 0 && beat < l.end && p >= 0 ? l.R.o.notes.find(n => p >= n.t - .02 && p < n.t + n.d - .04) || null : null; if (n !== l.on) { l.on = n; l.R.at(n ? n.t : -1, !!n); } } }
-  function say(n) { const k = n ? n.sing + n.name + n.step : ''; if (k === was) return; was = k; $('lit').classList.toggle('idle', !n); $('litSing').textContent = n ? n.sing : ''; $('litName').textContent = n ? n.name : ''; $('litWhere').textContent = n ? where(n.step) : 'Press Hear it. Each note tells you its name.'; }
+  function say(n, wait) { const k = n ? n.sing + n.name + n.step : wait || ''; if (k === was) return; was = k; $('lit').classList.toggle('idle', !n); $('litSing').textContent = n ? n.sing : ''; $('litName').textContent = n ? n.name : ''; $('litWhere').textContent = n ? where(n.step) : wait || 'Press Hear it. Each note tells you its name.'; }
   const api = {show, at, say, where, onLine: null}; return api;
 })();
