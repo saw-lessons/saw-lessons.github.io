@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en-CA" data-full><head><meta charset="utf-8">
+<title>Full lesson: old tunes on the saw</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="stylesheet" href="look.css"><link rel="stylesheet" href="songs.css"><link rel="stylesheet" href="lesson.css">
+</head><body>
+<div class="slimBar"><a href="../index.html#follow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>Follow along</a><a href="../index.html#steps">Steps</a><a href="../index.html#ask"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="2" width="7" height="13" rx="3.5"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Ask</a><a href="index.html" aria-current="page">Full lesson</a></div>
+<header class="band rust"><div class="in">
+<h1>Full lesson</h1>
+<p>Old tunes, so you get the real notes, the sheet and the sound.</p>
+<button id="allTunes" hidden>All tunes</button><div class="row picks" id="songs"></div>
+<h2 id="now"></h2><p id="by"></p><a class="plate" id="sawSmith" hidden>Play it in Saw Smith</a>
+<div class="row picks" id="parts"></div>
+<div class="row picks" id="levels" role="group" aria-label="Level"></div>
+</div></header>
+
+<main>
+<section class="band stage" id="stage"><div class="in">
+ <div class="left">
+  <div id="loop"></div>
+  <div class="g2" id="clips" role="group" aria-label="Which video" hidden></div>
+  <p id="tvOwn"></p>
+  <div class="go">
+   <div class="two" id="two"><button class="main" id="hear">Hear it</button><button class="main" id="try">Try it</button></div>
+   <div class="speeds" id="speeds2"><div id="speeds" role="group" aria-label="Speed"></div><button class="quiet" id="click" aria-pressed="true">Click</button></div>
+   <label class="vol" id="vol"></label>
+  </div>
+ </div>
+ <div class="right" id="right">
+  <div id="roll"></div>
+  <div id="lit" class="idle" role="status" aria-live="off"><span id="litSing"></span><span id="litName"></span><span id="litWhere"></span><button class="quiet" id="litStop" hidden>Stop</button></div>
+  <div id="meter"></div>
+  <div id="keyRow"><button class="quiet" id="lower">Lower</button><b id="doIs"></b><button class="quiet" id="higher">Higher</button><button class="quiet" id="fewer" aria-pressed="false">Fewer notes</button></div>
+  <button id="addMine" aria-expanded="false" aria-controls="mineBox">Add your own notes in green</button>
+  <div id="mineBox" hidden><p id="mineSay"></p><div class="pads" id="pads"></div>
+   <div class="g4"><button id="mineGo">Try it</button><button class="quiet" id="undo">Undo</button><button class="quiet" id="del">Rub out</button><button class="quiet" id="clear">Clear</button></div></div>
+  <div id="sheet"></div>
+  <div class="piece" id="piece"><button class="quiet" id="prev" aria-label="Piece before">◀</button><p id="pieceName"></p><button class="quiet" id="next" aria-label="Next piece">▶</button></div>
+ </div>
+</div></section>
+<section class="band" id="scoreBand"><div class="in"><h2>The whole sheet</h2><p>Tap a line to hear it. Each note lights up as it plays.</p><div id="score"></div>
+<details id="read"><summary>How to read it</summary><ul><li><b>A bar</b> is the space between two upright lines.</li><li><b>Higher on the lines</b> sounds higher.</li><li><b>Black dot with a stick:</b> 1 beat. Half a beat has a flag on the stick, or one line joining two sticks. Two lines: twice as quick again.</li><li><b>Hollow with a stick:</b> 2 beats. Hollow, no stick: 4 beats.</li><li><b>A dot beside a note:</b> hold it half as long again.</li><li><b>Signs at the start of a line</b> count for every note on that line or space.</li><li><b>A sign beside a note</b> lasts to the end of its bar.</li><li><b>Grey signs</b> are silence. Keep counting.</li><li><b>A curve joining two of the same note</b> makes one long note.</li><li><b>♯</b> is a tiny step up, <b>♭</b> a tiny step down, <b>♮</b> back to plain.</li><li><b>An eyebrow with a dot over a note:</b> hold it as long as you like.</li><li><b>pp</b> very quiet, <b>p</b> quiet, <b>ff</b> very loud.</li><li><b>2½</b> sits between 2 and 3.</li><li>In Winter, Für Elise, the Turkish March and the slow Pathétique, the click goes twice for each beat.</li></ul></details></div></section>
+<section class="band iron2 note" id="noteBand"><div class="in"><p id="tvSay" aria-live="polite"></p><div class="row" id="tvTools"><button class="quiet" id="early">Sheet sooner</button><button class="quiet" id="late">Sheet later</button></div></div></section>
+<section class="band iron2" id="fileBand"><div class="in"><details><summary>Have the notes as a file? Open it here</summary>
+ <p id="fileSay" aria-live="polite"></p>
+ <div id="fileRow"><input type="file" id="file" accept=".mid,.midi,audio/midi" hidden><button id="openFile">Open a notes file</button><select id="tracks" aria-label="Which instrument to show"></select></div>
+ <div class="g4" id="moves"><button class="quiet" data-b="4">Bar earlier</button><button class="quiet" data-b="1">Beat earlier</button><button class="quiet" data-b="-1">Beat later</button><button class="quiet" data-b="-4">Bar later</button></div>
+</details></div></section>
+
+<section class="band" id="tapBand"><div class="in">
+ <div class="helper">
+  <div><h2 id="padHead">Fine-tune your notes</h2>
+  <p id="say" aria-live="polite"></p></div>
+  <div class="disc" id="disc"><svg id="blade" viewBox="-100 -100 200 200" aria-hidden="true"></svg><div class="num"><b id="nowNum"></b><span id="nowName"></span></div></div>
+  <div id="player"><img src="player.svg" alt="A cartoon saw player"></div>
+ </div>
+ <div class="tools">
+  <div class="g4" id="lens" role="group" aria-label="How long"></div>
+  <div class="g3"><button class="quiet" id="rest">Gap<small>rest</small></button><button class="quiet" id="wob" aria-pressed="false">Wobble<small>vibrato</small></button><button class="quiet" id="redo">Redo</button></div>
+  <div class="g2" id="recs"><button id="rec" class="rec">Record my taps</button><button id="mic" class="rec">Hum it in</button></div>
+  <div class="g4"><button class="quiet" id="beat" aria-pressed="false">Drums</button><button class="quiet" id="tune" aria-pressed="false">My notes</button></div>
+ </div>
+</div></section>
+
+<section class="band iron2" id="humStill" hidden style="display:none"><div class="in"><h2>Hum it in</h2><p>On your website, press one button and hum. The dots are your voice, and they turn into notes. This is only a picture of it.</p><div id="humRoll"></div></div></section>
+
+<section class="band iron2"><div class="in">
+ <details><summary>Where this comes from</summary><div id="src"></div></details>
+</div></section>
+<footer class="band iron2" id="foot"><div class="in"><p><a href="../index.html">Back to the start</a></p></div></footer>
+</main>
+<script src="roll.js"></script><script src="sound.js"></script><script src="ear.js"></script><script src="loop.js"></script><script src="midi.js"></script><script src="classical.js"></script><script src="score.js"></script><script src="levels.js"></script><script src="snip.js"></script><script src="../notemo.js"></script><script src="songs.js"></script>
+</body></html>

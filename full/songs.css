@@ -1,0 +1,55 @@
+/* songs.css: only the layout of songs.html. Colours and type are in look.css. */
+header h1{margin-bottom:14px}
+.picks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:900px}
+.picks button{font-size:18px;background:#8e1f10;color:#fff;box-shadow:inset 0 -3px #6d160a}
+.picks button.on{background:var(--spark);color:var(--ink);box-shadow:inset 0 -3px #dfa955}
+#songs{grid-template-columns:repeat(7,minmax(0,1fr));max-width:none;gap:6px}
+#songs button{font:800 23px/1 var(--display);min-height:56px;padding:6px 4px}
+#levels{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px;max-width:670px}
+#now{font-size:clamp(34px,5vw,50px);margin-top:20px;scroll-margin-top:10px}#by{margin:2px 0 10px;font-weight:700}
+/* the video and the rolling bar come first */
+.stage{padding-block:0;padding-inline:0;background:var(--roll-ground)}
+.stage .in{display:grid;align-items:start;background:var(--iron-2);grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);max-width:1400px}
+.stage.nofilm .in{grid-template-columns:minmax(0,1fr)}
+.left,.right{background:var(--iron-2)}
+.go{padding:10px;background:var(--iron-2)}.go .main{width:100%;padding:6px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:8px}.two.one{grid-template-columns:minmax(0,1fr)}
+.speeds{display:flex;gap:6px}#speeds{flex:3 1 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#click{flex:1 1 0}.speeds button{padding:6px 2px;font-size:17px}
+#fileBand{padding-block:8px}#fileRow{display:flex;flex-wrap:wrap;gap:8px}#fileRow button{flex:1 1 200px}#fileRow select{flex:2 1 220px;width:auto;min-height:48px}
+#moves{margin-top:8px}#moves button{padding:6px 4px}#fileSay{margin:8px 0 10px}
+.piece{display:grid;grid-template-columns:56px minmax(0,1fr) 56px;gap:8px;align-items:center;padding:10px;background:var(--iron-2)}
+.piece p{margin:0;text-align:center;font-weight:700;font-size:18px}
+.note{padding-block:0 14px}.note p{margin:0 0 8px;font-weight:700}
+/* the small helpers */
+.helper{display:grid;grid-template-columns:minmax(0,1fr) 104px 112px;gap:12px;align-items:end}
+#player{height:132px;overflow:hidden}#player img{display:block;width:100%;height:auto}
+.disc{position:relative;width:104px;height:104px;display:grid;place-items:center}
+.disc svg{position:absolute;left:0;top:0;width:100%;height:100%}
+.num{position:relative;display:grid;place-items:center;text-align:center;color:var(--ink);line-height:1}
+.num b{font:800 50px/.9 var(--display);min-height:.9em}.num span{font-weight:700;font-size:14px;min-height:1.1em}
+:root{--mine:#4fd882}
+#addMine{display:block;width:calc(100% - 20px);margin:10px 10px 0;min-height:52px;background:var(--mine);color:var(--ink);box-shadow:inset 0 -3px #1f8f52,0 2px 0 #0c0e0f;font-size:20px}
+#mineBox{padding:8px 10px 4px}#mineSay{margin:0;font-weight:700;font-size:17px}
+.pads{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:8px 0;touch-action:manipulation}
+.pads button{min-height:70px;font:800 30px/1 var(--display);padding:4px 0;background:linear-gradient(#7be6a4,var(--mine));color:var(--ink);box-shadow:inset 0 -3px #1f8f52,0 2px 0 #0c0e0f;user-select:none;-webkit-user-select:none;touch-action:none}
+.pads i{font:700 19px/1.1 var(--body)}.pads small{font:500 14px/1.15 var(--body)}
+.pads .low b{border-bottom:4px solid currentColor;line-height:.85}.pads b{font-weight:800}
+.pads button:nth-child(-n+6){order:2}.pads .home{outline:2px solid #fff;outline-offset:-4px}
+.pads .down{background:var(--spark);color:var(--ink)}
+.tools{display:grid;gap:8px}.g2,.g4,.g3,.g6{display:grid;gap:6px;grid-template-columns:repeat(4,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g2.one{grid-template-columns:minmax(0,1fr)}.g6{grid-template-columns:repeat(6,minmax(0,1fr))}
+.tools button,#mineBox .g4 button{padding:6px 4px;min-height:48px}
+.rec{background:var(--hot);box-shadow:inset 0 -3px #b9481a,0 2px 0 #0c0e0f}.rec.on{background:#fff}
+#say{min-height:1.4em;margin:8px 0 0;font-weight:700;color:var(--spark)}
+#box{margin-bottom:8px}#src p{font-size:16px}
+#boxSay{margin-top:8px;font-weight:700}
+@media(max-width:760px){
+ header{padding-block:12px}header h1{margin-bottom:10px}
+ .picks{grid-template-columns:repeat(2,minmax(0,1fr))}#levels{grid-template-columns:repeat(3,minmax(0,1fr))}.picks button{font-size:17px}
+ #songs{grid-template-columns:repeat(3,minmax(0,1fr))}#songs button{font-size:20px;min-height:52px}#now{margin-top:14px}
+ .stage .in{grid-template-columns:minmax(0,1fr)}
+ .go{padding:8px}.go .main{min-height:58px;font-size:32px}.speeds button{font-size:15px;min-height:48px}
+ .helper{grid-template-columns:minmax(0,1fr) 74px 82px;gap:8px}#player{height:96px}
+ .disc{width:74px;height:74px}.num b{font-size:36px}.num span{font-size:11px}
+ .g6{grid-template-columns:repeat(3,minmax(0,1fr))}.tools button{font-size:16px}
+ .pads button{min-height:62px}
+}

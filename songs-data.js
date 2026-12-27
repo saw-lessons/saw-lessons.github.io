@@ -50,6 +50,16 @@ window.SONGS = [
     {id: 'intro', name: 'Intro riff', start: 0, stop: 23.41, look: 'one clean guitar, round and round', role: 'Backing part'},
     {id: 'chorus', name: 'Chorus', start: 93.66, stop: 107.32, look: 'the sung chorus', role: 'Singing part'},
     {id: 'heavy', name: 'Heavy riff', start: 54.63, stop: 70.24, look: 'the whole band. Guitar takes this one', role: 'Backing part'}]},
+  {id: 'iron-man', name: 'Iron Man', by: 'Black Sabbath', bpm: 70, key: 'Em', video: 'pOfBdvuky1s', parts: [
+    {id: 'riff', name: 'The riff', start: 27, stop: 41, look: 'the big slow guitar riff'},
+    {id: 'verse1', name: 'Verse 1', start: 41, stop: 54, bpm: 75, look: 'the voice sings the same tune as the riff', role: 'Singing part'},
+    {id: 'growl', name: 'The growl before it', start: 7, stop: 27, bpm: 64, look: 'the guitar bends slowly, a good slide for a saw', role: 'Backing part'}]},
+  {id: 'smoke-on-the-water', name: 'Smoke on the Water', by: 'Deep Purple', bpm: 114, key: 'Gm', video: '1L3XxUxEb6U', parts: [
+    {id: 'riff', name: 'The riff', start: 0, stop: 16.84, look: 'the guitar all alone, the riff twice'},
+    {id: 'chorus', name: 'Chorus', start: 84.21, stop: 96.84, look: 'the sung title', role: 'Singing part', rough: true}]},
+  {id: 'seven-nation-army', name: 'Seven Nation Army', by: 'The White Stripes', bpm: 123, key: 'Em', video: 'LqE0H-dYHlo', film: '0J2QdDbelmY', parts: [
+    {id: 'riff', name: 'The riff', start: 0, stop: 7.8, look: 'the low guitar all alone, the riff twice'},
+    {id: 'loud', name: 'The loud riff', start: 50.73, stop: 66.34, look: 'the same riff, loud, whole band', role: 'Backing part', rough: true}]},
   {id: 'sound-of-silence', name: 'The Sound of Silence', by: 'Disturbed', bpm: 83, key: 'F#m', video: 'u9Dg-g7t2l4', easy: 'verse1',
     easyScore: {at: '1435401/scores/4823572', by: 'Esdras de Souza', bars: {intro: '1 to 3', verse1: '4 to 18'}},
     score: {at: '27236922/scores/5247735', by: 'Jonathan Humphries', bars: {verse1: '4 to 19', verse2: '20 to 35', verse3: '36 to 51', verse4: '52 to 66', verse5: '67 to 84'}}, parts: [
