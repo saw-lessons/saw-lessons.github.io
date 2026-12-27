@@ -6,6 +6,7 @@ const $ = id => document.getElementById(id);                         // a piece 
 const PREVIEW = document.documentElement.hasAttribute('data-preview');                    // a preview copy: no video, no mic
 const clock = SawLoop.clock;
 const BAR = 44;                                                    // how tall the top bar is (topbar.js). The strip lands right under it
+const TOP = FULL || document.querySelector('.sawBar') ? BAR : 0
 const KEEP = FULL ? 'sawfull.v1' : 'sawsongs.v1';
 let kept = {}; try { kept = JSON.parse(localStorage.getItem(KEEP)) || {}; } catch {}
 kept = {notes: {}, home: {}, ...kept};
@@ -124,7 +125,9 @@ function buttons() {
 
 /* ---- tapping in ---- */
 function openMine(on) { const was = kept.open; kept.open = on; save(); mineBox(); if (on && !was) SongSnip.inView($('roll'), $('mineBox')); }
-function mineBox() { $('mineBox').hidden = !kept.open; $('addMine').setAttribute('aria-expanded', !!kept.open); $('addMine').textContent = song.free ? 'Change the notes' : ears() ? 'Your green notes' : 'Add your own notes in green'; $('mineGo').textContent = mode ? 'Stop' : 'Try it'; $('mineGo').classList.toggle('stop', !!mode);
+/* a song with your own notes in it can be played in Saw Smith too. The button is only on the website's page: the game reads the notes from the same browser */
+const toGame = () => { const a = $('sawSmith'), has = p => kept.notes[song.id + '/' + p.id]?.length; if (FULL || !a) return; a.hidden = !!song.free || !song.parts.some(has); a.href = `../saw-smith/index.html#${song.id}${has(part) ? '/' + part.id : ''}`; };
+function mineBox() { toGame(); $('mineBox').hidden = !kept.open; $('addMine').setAttribute('aria-expanded', !!kept.open); $('addMine').textContent = song.free ? 'Change the notes' : ears() ? 'Your green notes' : 'Add your own notes in green'; $('mineGo').textContent = mode ? 'Stop' : 'Try it'; $('mineGo').classList.toggle('stop', !!mode);
   $('mineSay').textContent = msg || (song.free ? 'Tap a note on the strip, then a number to change it.' : (filmReady() && matched() ? 'Tap Hear it, then tap along with the song.' : 'Tap Try it. Hum the song and tap its notes, on the beat.') + ' They stay on this device.'); }
 $('mineGo').onclick = () => mode ? stop() : play('try');
 $('addMine').onclick = () => openMine(!kept.open);
@@ -243,10 +246,22 @@ $('tracks').onchange = () => useTrack(+$('tracks').value);
 $('moves').onclick = e => { const b = e.target.closest('button'), f = fileOf(); if (!b || !f) return; if (mode) stop(); f.shift[part.id] = movedBy(f) + (Math.abs(b.dataset.b) === 4 ? Math.sign(b.dataset.b) * song.bar : +b.dataset.b); save(); show(); };   // notes earlier = start further into the file
 
 /* ---- copy out, paste in ---- */
-if ($('copy')) $('copy').onclick = async () => { const t = JSON.stringify({saw: 1, notes: kept.notes, home: kept.home}); $('box').value = t; try { await navigator.clipboard.writeText(t); $('boxSay').textContent = 'Copied.'; } catch { $('box').select(); $('boxSay').textContent = 'Hold your finger on the text, then copy it.'; } };
-if ($('paste')) $('paste').onclick = () => { try { const d = JSON.parse($('box').value), ok = n => [n.t, n.d, n.m].every(Number.isFinite) && n.t >= 0 && n.d > 0 && n.d <= 64 && n.t < 600 && n.m > 30 && n.m < 110, N = {}, H = {}; if (d.saw !== 1) throw 0;
-  for (const k in d.notes) if (Array.isArray(d.notes[k])) N[k] = d.notes[k].filter(ok).map(n => ({t: n.t, d: n.d, m: Math.round(n.m), ...(typeof n.v === 'boolean' && {v: n.v})})); for (const k in d.home) if (d.home[k] >= 48 && d.home[k] <= 90) H[k] = Math.round(d.home[k]);
-  Object.assign(kept.notes, N); Object.assign(kept.home, H); save(); go(song, part, piece); $('boxSay').textContent = 'Loaded.'; } catch { $('boxSay').textContent = 'That is not a copy from this page. Nothing changed.'; } };
+const told = (t, ...b) => $('boxSay').replaceChildren(t, ...b);
+if ($('copy')) $('copy').onclick = async () => { if (!Object.values(kept.notes).some(n => n?.length)) { told('No notes of your own here yet.'); return; } const t = JSON.stringify({saw: 1, notes: kept.notes, home: kept.home}); $('box').value = t; try { await navigator.clipboard.writeText(t); told('Copied.'); } catch { $('box').select(); let ok = false; try { ok = document.execCommand('copy'); } catch {} told(ok ? 'Copied.' : 'Hold your finger on the text, then copy it.'); } };
+/* what comes in is added. A part that has other notes here already is left alone until you say which to keep */
+if ($('paste')) $('paste').onclick = async () => {
+  let t = $('box').value.trim(); if (!t) { try { t = (await navigator.clipboard.readText()).trim(); } catch {} } if (!t) { told('Hold your finger in the box and paste. Then press Paste my notes again.'); $('box').focus(); return; }
+  const N = {}, H = {}, same = (a, b) => a.length === b.length && a.every((n, i) => ['t', 'd', 'm'].every(k => Math.abs(n[k] - b[i][k]) < 1e-6) && (n.v ?? n.d >= 3) === (b[i].v ?? b[i].d >= 3)), ok = n => n && [n.t, n.d, n.m].every(Number.isFinite) && n.t >= 0 && n.d > 0 && n.d <= 64 && n.t < 600 && n.m > 30 && n.m < 110, where = k => { const [s, p] = k.split('/'), a = SONGS.find(x => x.id === s), b = a?.parts.find(x => x.id === p); return b && [a, b]; };
+  try { const d = JSON.parse(t); if (d.saw !== 1) throw 0;
+    for (const k in d.notes) if (where(k) && Array.isArray(d.notes[k])) { const g = d.notes[k].filter(ok).map(n => ({t: n.t, d: n.d, m: Math.round(n.m), ...(typeof n.v === 'boolean' && {v: n.v})})); if (g.length) N[k] = g; } for (const k in d.home) if (d.home[k] >= 48 && d.home[k] <= 90) H[k] = Math.round(d.home[k]);
+  } catch { told('That is not a copy from this page. Nothing changed.'); return; }
+  if (mode) stop(); const mineIn = id => Object.keys(kept.notes).some(k => k.startsWith(id + '/') && kept.notes[k]?.length), put = k => { if (kept.notes[k]) (back[k] ||= []).push(kept.notes[k]); kept.notes[k] = N[k]; };
+  for (const id of new Set(Object.keys(N).map(k => k.split('/')[0]))) if (mineIn(id)) { const d0 = SONGS.find(x => x.id === id).home0, up = (kept.home[id] ?? d0) - (H[id] ?? d0); if (up) for (const k in N) if (k.startsWith(id + '/')) N[k] = N[k].map(n => ({...n, m: n.m + up})); } else if (H[id]) kept.home[id] = H[id]; else delete kept.home[id];      // the song is in one key here: the pasted notes come over into it
+  const fresh = Object.keys(N).filter(k => !kept.notes[k]?.length), clash = Object.keys(N).filter(k => kept.notes[k]?.length && !same(kept.notes[k], N[k]));
+  fresh.forEach(put); save(); go(song, part, piece); $('box').value = '';
+  const parts = n => `${n} part${n === 1 ? '' : 's'}`, did = fresh.length ? `Added: your notes for ${parts(fresh.length)}. ` : ''; if (!clash.length) { told(did || (Object.keys(N).length ? 'These notes are here already.' : 'There are no notes in that copy.')); return; }
+  const b = (x, f) => { const e = document.createElement('button'); e.className = 'quiet'; e.textContent = x; e.onclick = f; return e; }, row = document.createElement('span'); row.className = 'row'; row.append(b('Keep the ones here', () => told(did + 'Kept the ones here.')), b('Use the pasted ones', () => { clash.forEach(put); save(); go(song, part, piece); told(did + `Changed: ${parts(clash.length)}.`); }));
+  told(`${did}These already have other notes here: ${clash.map(k => where(k).map(x => x.name).join(', ')).join('; ')}.`, row); };
 
 /* ---- the saw blade behind the big number ---- */
 { let d = ''; const T = 20; for (let i = 0; i < T; i++) { const a = i / T * 2 * Math.PI, b = (i + .72) / T * 2 * Math.PI, c = (i + 1) / T * 2 * Math.PI, p = (r, t) => (r * Math.cos(t)).toFixed(1) + ' ' + (r * Math.sin(t)).toFixed(1); d += `${i ? 'L' : 'M'}${p(82, a)}L${p(98, b)}L${p(82, c)}`; }
@@ -275,7 +290,7 @@ function settle() { const p = phone(); if (p && $('levels').parentNode !== $('ri
 const soft = () => matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth';
 const land = slow => { if (phone()) scrollTo({top: 0, behavior: slow ? soft() : 'auto'}); else $('now').scrollIntoView?.({block: 'start', behavior: slow ? soft() : 'auto'}); };
 /* the whole first screen again, if the notes are not all in view */
-const backUp = quick => { if (!$('songs').hidden || $('parts').classList.contains('all')) { fold(true); showPart(); fitRoll(); roll.size(); } const a = $('roll').getBoundingClientRect(); if (a.top < (FULL ? BAR : 0) || a.bottom > innerHeight + 1) scrollTo({top: 0, behavior: quick ? 'auto' : soft()}); };
+const backUp = quick => { if (!$('songs').hidden || $('parts').classList.contains('all')) { fold(true); showPart(); fitRoll(); roll.size(); } const a = $('roll').getBoundingClientRect(); if (a.top < TOP || a.bottom > innerHeight + 1) scrollTo({top: 0, behavior: quick ? 'auto' : soft()}); };
 /* the strip, the note's name and the Notemometer share one screen: the strip gives up height first, then the small saws */
 const tallNow = () => [roll.o.barHeight, roll.o.sheetHeight].reduce((a, h) => a + (typeof h === 'function' ? h(roll.w, roll.o) : h), 0) + roll.under();
 /* on a phone the strip takes what is left under the video and the buttons. The note's name (or the green button) joins the first screen when there is room */

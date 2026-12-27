@@ -143,7 +143,7 @@ function green(kept, songs) {
       const home = first + (p.key ? doOf(p.key) - base : 0), pc = mod(home, 12), tonic = TONIC[[0, 7, 2, -3, 4, -1, 6, 1, -4, 3, -2, 5][pc] + 6], from = Math.floor(N[0].t / bar) * bar, end = Math.ceil((Math.max(...N.map(n => n.t + n.d)) - from) / bar - .01) * bar;      // empty bars before the first note are left out
       parts.push({id: pid, name: p.name, bpm: Math.round(p.bpm || s.bpm), home, end, notes: N.map(n => [tidy(n.t - from), n.d, n.m, label(n.m - home), C.sing(n.m - home), C.spell(n.m, {home, tonic})])});
     }
-    if (parts.length) out.push({id: 'green-' + id, link: null, cat: 'custom', name: s.name, by: (s.by ? s.by + ', ' : '') + 'your notes', game: '', bar, home: parts[0].home, parts: parts.map(({home, ...p}) => home === parts[0].home ? p : {...p, home}), green: true});
+    if (parts.length) out.push({id: 'green-' + id, link: id, cat: 'custom', name: s.name, by: (s.by ? s.by + ', ' : '') + 'your notes', game: '', bar, home: parts[0].home, parts: parts.map(({home, ...p}) => home === parts[0].home ? p : {...p, home}), green: true});
   }
   return out;
 }

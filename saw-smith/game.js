@@ -78,7 +78,7 @@ const openTune = why => { halt(); trouble(why || ''); drawTune(); show('tune'); 
 /* ---------- songs of your own ---------- */
 const saveOwn = t => shelf.put({id: t.id, song: t.song, music: t.music || null, added: t.added});
 const putOwn = row => { const t = O.toTune(row.song, row.id); t.music = row.music || null; t.added = row.added; const i = TUNES.findIndex(x => x.id === t.id); i < 0 ? TUNES.push(t) : TUNES[i] = t; drawCats(); return t; };
-shelf.all().then(rows => { for (const r of (rows || []).sort((a, b) => b.added - a.added)) try { putOwn(r); } catch {} const mine = TUNES.find(t => t.id === S.tune); if (mine?.own && ['home', 'tunes'].includes(screen)) tune = mine; if (screen === 'tunes') { drawList(); middle(cat(), 'auto'); } }).catch(() => {});
+const ownIn = shelf.all().then(rows => { for (const r of (rows || []).sort((a, b) => b.added - a.added)) try { putOwn(r); } catch {} const mine = TUNES.find(t => t.id === S.tune); if (mine?.own && ['home', 'tunes'].includes(screen)) tune = mine; if (screen === 'tunes') { drawList(); middle(cat(), 'auto'); } }).catch(() => {});
 /* the green notes from the song page, read again each time the list opens, so a change over there shows here. songs-data.js has the names and speeds, and is only fetched when there are green notes */
 let greenWas = ''; const addGreen = async () => {
   let raw = ''; try { raw = localStorage.getItem('sawsongs.v1') || ''; } catch {} if (raw === greenWas) return; let kept = {}; try { kept = JSON.parse(raw) || {}; } catch {} if (!window.SONGS && Object.values(kept.notes || {}).some(n => n?.length)) await new Promise(r => { const s = document.createElement('script'); s.src = '../songs-data.js'; s.onload = s.onerror = r; document.head.append(s); }); if (Object.values(kept.notes || {}).some(n => n?.length) && !window.SONGS) return;
@@ -86,7 +86,7 @@ let greenWas = ''; const addGreen = async () => {
   if (tune.green && !N.some(t => t.id === tune.id)) { TUNES.splice(TUNES.indexOf(tune), 1); tune = TUNES.find(t => t.id === 'ode'); S.tune = tune.id; }
   drawCats(); const mine = TUNES.find(t => t.id === S.tune); if (mine?.green && ['home', 'tunes'].includes(screen)) tune = mine; if (screen === 'tunes') { drawList(); middle(cat(), 'auto'); }
 };
-addGreen(); addEventListener('pageshow', () => { if (['home', 'tunes'].includes(screen)) addGreen(); });
+const greenIn = addGreen(); addEventListener('pageshow', () => { if (['home', 'tunes'].includes(screen)) addGreen(); });
 let basket = null;      // what's been picked so far: {music, song, which}
 const addNo = t => { $('addNo').textContent = t || ''; $('addNo').hidden = !t; };
 const drawAdd = () => {
@@ -121,7 +121,7 @@ const startTap = async () => { const my = ++asking; try { tape ||= new O.Tape(tu
 const hitTap = () => { taps.push(tape.a.currentTime); if (taps.length >= 16) { const r = O.lineUp(taps, tune.song); if (r) { found = r; tape.stop(); Object.assign(tune.song, {start: r.start, bpms: r.bpms, tapped: true}); tune = putOwn({id: tune.id, song: tune.song, music: tune.music, added: tune.added}); saveOwn(tune); $('tapSay').textContent = 'Now hear if the notes land with the music. While it plays you can move them sooner or later.'; } else if (taps.length >= 40) { openTap(); $('tapSay').textContent = 'Those taps were too uneven to use. Try it again, one tap on every beat.'; return; } } drawTap(); };
 /* a link can open a tune: saw-smith/index.html#mountain-king. The names are the ones Full pieces uses */
 const linked = () => { const h = decodeURIComponent(location.hash.slice(1)).split('/'), t = TUNES.find(t => t.link === h[0]); if (!t) return false; tune = t; S.tune = t.id; S.cat = t.cat; if (t.parts.some(p => p.id === h[1])) S.part[t.id] = h[1]; keep(); return true; };
-addEventListener('hashchange', () => { if (linked()) openTune(); });
+addEventListener('hashchange', async () => { if (!linked()) { await addGreen(); if (!linked()) return; } openTune(); });
 
 /* ---------- finding the ends of the saw, or of a voice ---------- */
 const voiced = () => S.by === 'sing', mine = () => voiced() ? S.voice : S.saw; let ears = new Hearing(), voiceAsked = false;
@@ -246,6 +246,6 @@ const num = n => (n.low ? 'low ' : '') + n.label, finish = () => {
 /* leaving the page turns the mic off */
 document.addEventListener('visibilitychange', () => { if (document.hidden && (screen === 'play' || screen === 'saw' || screen === 'tap')) screen === 'tap' ? openTap() : openTune(watch ? '' : 'The mic went off when you left the page.'); }); addEventListener('pagehide', () => { if (screen === 'play' || screen === 'saw') openTune(); });
 /* where to open: the tune in the link, or, after a reload, about where it was */
-try { const st = history.state; if (st?.smith > 0) { at = st.smith; floor = st.floor || 0; at > 1 ? openTune() : openList(); } else if (linked()) { at = floor = 2; history.replaceState(mark(), ''); openTune(); } else history.replaceState(mark(), ''); } catch { if (linked()) openTune(); }
+try { const st = history.state; if (st?.smith > 0) { at = st.smith; floor = st.floor || 0; if (at > 1 && !TUNES.some(t => t.id === S.tune)) /* after a reload: a song of your own, or one with green notes, comes in a moment later */ Promise.race([Promise.all([ownIn, greenIn]), new Promise(r => setTimeout(r, 2500))]).then(() => { if (screen === 'home') openTune(); }); else at > 1 ? openTune() : openList(); } else if (linked()) { at = floor = 2; history.replaceState(mark(), ''); openTune(); } else { history.replaceState(mark(), ''); /* a link to a song with green notes: those come in a moment later */ if (location.hash.length > 1) greenIn.then(() => { if (screen === 'home' && linked()) { at = floor = 2; history.replaceState(mark(), ''); openTune(); } }); } } catch { if (linked()) openTune(); }
 window.SawSmith = {S, get tune() { return tune; }, mic, forge, get run() { return run; }, get screen() { return screen; }};
 }
