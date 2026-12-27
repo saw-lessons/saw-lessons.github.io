@@ -21,8 +21,8 @@ class Forge {
   ping(m) { this.wake(); if (!this.x) return 0; this.hush(); this.sing(m, this.now + .02, .9, true); return 1.35; }
   puff(t, len, type, hz, vol) { const {x} = this, s = x.createBufferSource(), f = x.createBiquadFilter(), g = x.createGain(); s.buffer = this.noise; f.type = type; f.frequency.value = hz; f.Q.value = .7; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + len); s.connect(f).connect(g).connect(this.out); s.start(t, Math.random() * .5, len + .02); }
   thud(t, vol) { const {x} = this, o = x.createOscillator(), g = x.createGain(); o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(44, t + .14); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + .28); o.connect(g).connect(this.out); o.start(t); o.stop(t + .3); }
-  /* half = half beats since the start. A plain rock beat, not from any song: boom, tick, crack, tick. A count-in is ticks alone */
-  beat(half, t, bar, count) { if (!this.x) return; const whole = half % 2 === 0, b = (((half / 2) % bar) + bar) % bar; if (count) { if (whole) this.puff(t, .05, 'highpass', 5000, .5); return; } this.puff(t, .045, 'highpass', 7500, whole ? .2 : .12); if (!whole) return; if (bar === 3 ? b === 0 : b % 2 === 0) this.thud(t, .95); else this.puff(t, .16, 'bandpass', 1900, .75); }
+  /* half = half beats since the start. A plain rock beat, not from any song: boom, tick, crack, tick. A count-in is ticks alone. soft = no low drum, because the ear for a voice would hear it */
+  beat(half, t, bar, count, soft) { if (!this.x) return; const whole = half % 2 === 0, b = (((half / 2) % bar) + bar) % bar; if (count) { if (whole) this.puff(t, .05, 'highpass', 5000, .5); return; } this.puff(t, .045, 'highpass', 7500, whole ? .2 : .12); if (!whole) return; if (bar === 3 ? b === 0 : b % 2 === 0) soft ? this.puff(t, .09, 'bandpass', 700, .8) : this.thud(t, .95); else this.puff(t, .16, 'bandpass', 1900, .75); }
 }
 /* the mic: plain sound, with the phone's call clean-up switched off, because that wipes out long steady notes */
 class Mic {
@@ -35,12 +35,13 @@ class Mic {
       s = await ask(); if (this.my !== my) return drop(s); const label = s.getAudioTracks()[0]?.label || '';
       if (BT.test(label)) { const own = (await navigator.mediaDevices.enumerateDevices()).find(d => d.kind === 'audioinput' && !BT.test(d.label) && OWN.test(d.label)); if (own) { s.getTracks().forEach(t => t.stop()); s = await ask({deviceId: {exact: own.deviceId}}).catch(() => ask()); if (this.my !== my) return drop(s); } }
     } catch (e) { return e.name === 'NotAllowedError' || e.name === 'SecurityError' ? /firefox/i.test(navigator.userAgent) ? 'Tap Play again and pick the one that starts with Allow. If it doesn’t ask, tap Firefox’s three dots, then Settings, Site settings, and allow the mic. Still no? In your phone’s own Settings, tap Apps, Firefox, Permissions, Microphone, Allow.' : 'Tap Play again and pick the one that starts with Allow. If it doesn’t ask, tap the three dots, then Settings, Site settings, Microphone, and allow it.' : e.name === 'NotFoundError' ? 'No mic found here.' : 'The mic didn’t start. Close any other app that uses it, then tap Play again.'; }
-    try { this.s = s; this.ear = new SawEar(forge.x.sampleRate); this.a = forge.x.createAnalyser(); this.a.fftSize = this.ear.n; this.buf = new Float32Array(this.ear.n); this.from = forge.x.createMediaStreamSource(s); this.from.connect(this.a); s.getAudioTracks()[0].onended = () => { this.stop(); gone?.(); }; this.on = true; return ''; } catch { this.s = s; this.stop(); return 'The mic didn’t start. Tap Play to try again.'; }
+    try { this.s = s; this.ear = new SawEar(forge.x.sampleRate); this.throat = new VoiceEar(forge.x.sampleRate); this.a = forge.x.createAnalyser(); this.a.fftSize = this.ear.n; this.buf = new Float32Array(this.ear.n); this.from = forge.x.createMediaStreamSource(s); this.from.connect(this.a); s.getAudioTracks()[0].onended = () => { this.stop(); gone?.(); }; this.on = true; return ''; } catch { this.s = s; this.stop(); return 'The mic didn’t start. Tap Play to try again.'; }
   }
-  hear() { if (!this.on) return null; this.a.getFloatTimeDomainData(this.buf); return this.ear.tone(this.buf); }
+  hear() { if (!this.on) return null; this.a.getFloatTimeDomainData(this.buf); return this.voice ? this.throat.tone(this.buf) : this.ear.tone(this.buf); }
+  get level() { return this.throat ? this.throat.level : 0; }
   /* is something singing under the lowest note the ear can follow? Call it right after hear() gave null. The hum of the mains (60, 120, 180 and 50, 100, 150) doesn't count */
   low() {
-    const e = this.ear, b = this.buf; if (!this.on) return false; let s = 0; for (const v of b) s += v * v; if (Math.sqrt(s / b.length) < .003) return false; const hz = e.rate / e.n; let all = 0, top = 0, at = 0;
+    const e = this.ear, b = this.buf; if (!this.on || this.voice) return false; let s = 0; for (const v of b) s += v * v; if (Math.sqrt(s / b.length) < .003) return false; const hz = e.rate / e.n; let all = 0, top = 0, at = 0;
     for (let i = Math.floor(40 / hz); i < 1500 / hz; i++) { const p = e.re[i] ** 2 + e.im[i] ** 2; all += p; if (p > top) { top = p; at = i; } } let own = 0; for (let i = at - 2; i <= at + 2; i++) own += e.re[i] ** 2 + e.im[i] ** 2;
     const f = at * hz; return f > 85 && f < 205 && own / all > .6 && ![100, 120, 150, 180].some(h => Math.abs(f - h) < hz * .6);
   }

@@ -16,19 +16,40 @@ function read(line, from = 0) {
   out.end = t; return out;
 }
 /* the notes of one part of a tune in tunes.js, ready for Run. s = half steps above do */
-function pick(tune, part) { const out = part.notes.map(([t, d, m, n, sing, letter]) => { const label = n.replace(/^L+/, ''); return {t, d, s: m - tune.home, label, low: label !== n, sing, letter}; }); out.end = part.end; return out; }
+/* do of one part: Winter's slow middle has its own */
+const homeOf = (tune, part) => part.home ?? tune.home;
+function pick(tune, part) { const home = homeOf(tune, part), out = part.notes.map(([t, d, m, n, sing, letter]) => { const label = n.replace(/^L+/, ''); return {t, d, s: m - home, label, low: label !== n, sing, letter}; }); out.end = part.end; return out; }
 /* letter names. In a key each letter is used once, so the 3 in the key of D is F♯ and never G♭. When a tune is moved to fit the saw, its names move along with it.
    from = the letter name in the tune as printed, tonic = the name of its do, k = how many half steps it was moved. Names that would only puzzle a beginner (E♯, C♭, two sharps) become the plain one */
 const LET = 'CDEFGAB', PC = [0, 2, 4, 5, 7, 9, 11], DO = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'], pc = x => PC[LET.indexOf(x[0])] + (x[1] === '♯' ? 1 : x[1] === '♭' ? -1 : 0);
 const fix = (i, p) => { const d = mod(p - PC[mod(i, 7)] + 6, 12) - 6, x = LET[mod(i, 7)] + (d === 1 ? '♯' : d === -1 ? '♭' : ''); return Math.abs(d) > 1 || ['E♯', 'B♯', 'F♭', 'C♭'].includes(x) ? NAMES[mod(p, 12)] : x; };
-function moved(from, tonic, k) { return fix(LET.indexOf(from[0]) + LET.indexOf(DO[mod(pc(tonic) + k, 12)][0]) - LET.indexOf(tonic[0]), pc(from) + k); }
+function moved(from, tonic, k) { const to = mod(pc(tonic) + k, 12); if (to === 6 && mod(pc(from) + k, 12) === 5) return 'E♯';      // with do on F♯ the 7 is written E♯, on the E line. It sounds the same as F
+  return fix(LET.indexOf(from[0]) + LET.indexOf(DO[mod(pc(tonic) + k, 12)][0]) - LET.indexOf(tonic[0]), pc(from) + k); }
 /* the letter name of a pitch when only its key is known: the scale's own letter for its place, sharps for the ones in between */
 function spell(m, {home, tonic}) { const i = MAJOR.indexOf(mod(m - home, 12)); return i < 0 ? NAMES[mod(m, 12)] : fix(LET.indexOf(tonic[0]) + i, mod(m, 12)); }
-const tonicOf = tune => { for (const p of tune.parts) for (const n of p.notes) if (mod(n[2] - tune.home, 12) === 0) return n[5]; return NAMES[mod(tune.home, 12)]; };
+const tonicOf = (tune, part) => { const home = homeOf(tune, part); for (const p of [part, ...tune.parts.filter(p => homeOf(tune, p) === home)]) for (const n of p.notes) if (mod(n[2] - home, 12) === 0) return n[5]; return NAMES[mod(home, 12)]; };
 /* the five in-between notes have two names */
 const both = m => { const a = NAMES[mod(Math.round(m), 12)]; return a[1] ? `${a}, also called ${LET[mod(LET.indexOf(a[0]) + 1, 7)]}♭` : a; };
-const loud = x => x[0] + (x[1] === '♯' ? ' sharp' : x[1] === '♭' ? ' flat' : '');
+const loud = x => x === 'E♯' ? 'E sharp, same as F' : x[0] + (x[1] === '♯' ? ' sharp' : x[1] === '♭' ? ' flat' : '');
 
+/* the staff. steps count lines and spaces up from the bottom line, E: 0 is that line, 1 the space over it, 8 the top line. name = its letter name, so F♯ and F sit in the same place */
+const FIFTHS = [0, -5, 2, -3, 4, -1, 6, 1, -4, 3, -2, 5], SHARPS = [3, 0, 4, 1, 5, 2, 6], FLATS = [6, 2, 5, 1, 4, 0, 3], bent = x => x[1] === '♯' ? 1 : x[1] === '♭' ? -1 : 0;
+const step = (m, name) => (Math.floor((Math.round(m) - bent(name)) / 12) - 1) * 7 + LET.indexOf(name[0]) - 30;
+/* the sharps or flats at the front of the staff when do is this note. alt = what each letter gets, C first */
+function keyOf(home) { const n = FIFTHS[mod(home, 12)], alt = [0, 0, 0, 0, 0, 0, 0]; for (let i = 0; i < Math.abs(n); i++) n > 0 ? alt[SHARPS[i]] = 1 : alt[FLATS[i]] = -1; return {n, alt}; }
+/* the sign a note needs of its own: '' when the front of the staff already says it */
+const sign = (name, key) => bent(name) === key.alt[LET.indexOf(name[0])] ? '' : bent(name) > 0 ? 'sharp' : bent(name) < 0 ? 'flat' : 'nat';
+/* gives each note its line and its sign, as in print: a sign lasts to the end of its bar, and a natural takes it back */
+function write(notes, home, bar) { const key = keyOf(home); let at = -1, said = {}; for (const n of notes) { const b = Math.floor(n.t / bar + 1e-6); if (b !== at) { at = b; said = {}; } n.line = step(n.m, n.name); n.sign = bent(n.name) === (said[n.line] ?? key.alt[LET.indexOf(n.name[0])]) ? '' : bent(n.name) > 0 ? 'sharp' : bent(n.name) < 0 ? 'flat' : 'nat'; said[n.line] = bent(n.name); } return key; }
+/* how a note is written: [start in our beats, length in printed beats]. One that goes past a bar line, or has a length no single note has, is written as two or more, tied together */
+function pieces(n, bar, value) { const out = []; let t = n.t, left = n.d; while (left > .01) { let d = Math.min(left, (Math.floor(t / bar + 1e-6) + 1) * bar - t) * value; d = [4, 3, 2, 1.5, 1, .75, .5, .375, .25, .125].find(l => l <= d + .01) || d; out.push([t, d]); t += d / value; left -= d / value; } return out; }
+/* where any pitch is on the staff, also in between. Notes of the key sit right on their line or space. One that's raised or lowered is on the same line, so it's put a quarter step off, or the dot couldn't show the difference */
+function ladder(notes, home) {
+  const key = keyOf(home), lo = Math.min(...notes.map(n => n.m)) - 16, hi = Math.max(...notes.map(n => n.m)) + 16, at = []; const letter = i => LET[i] + (key.alt[i] > 0 ? '♯' : key.alt[i] < 0 ? '♭' : '');
+  for (let m = lo; m <= hi; m++) { const i = MAJOR.indexOf(mod(m - home, 12)); if (i >= 0) at.push([m, step(m, letter((LET.indexOf(DO[mod(home, 12)][0]) + i) % 7))]); }
+  for (const n of notes) if (!at.some(a => a[0] === n.m)) { const s = step(n.m, n.name), under = at.find(a => a[0] === n.m - 1), over = at.find(a => a[0] === n.m + 1); at.push([n.m, under && under[1] === s ? s + .25 : over && over[1] === s ? s - .25 : s]); }
+  at.sort((a, b) => a[0] - b[0]); return m => { let i = 1; while (i < at.length - 1 && at[i][0] < m) i++; const [a, x] = at[i - 1], [b, y] = at[i]; return x + (y - x) * (m - a) / (b - a); };
+}
 /* where do goes so the tune sits on this saw. The nearest place to base that fits. ok is false when the tune is wider than the saw */
 function fit(notes, saw, base) {
   const a = Math.min(...notes.map(n => n.s)), z = Math.max(...notes.map(n => n.s)); if (!saw) return {home: base, ok: true, a, z};
@@ -44,7 +65,7 @@ class Pitch {
   hear(t, m) {
     const P = this.p;
     if (m != null) {
-      const last = P.at(-1);
+      this.any = m; this.anyAt = t; const last = P.at(-1);
       if (last && t - last.t < .2 && Math.abs(m - last.m) > 1.5) { if (++this.odd < 2) return; P.length = 0; }      // one odd reading is a scratch, two in a row is a new note
       this.odd = 0; P.push({t, m}); this.seen = t; this.raw = m;
     }
@@ -56,12 +77,12 @@ class Pitch {
 
 /* waits for a note held still for about half a second. Used to find the lowest and highest note of a saw */
 class Hold {
-  constructor(need = .5) { this.need = need; this.p = []; }
+  constructor(need = .5, loose = 1) { this.need = need; this.loose = loose; this.p = []; }
   hear(t, m) {
     const P = this.p; if (m == null) { if (P.length && t - P.at(-1).t > .15) P.length = 0; } else { if (P.length && Math.abs(m - P.at(-1).m) > 1.5) P.length = 0; P.push({t, m}); }
     while (P.length && P[0].t < t - this.need - .05) P.shift(); if (P.length < 6) { this.full = 0; return null; }
     const mean = P.reduce((s, x) => s + x.m, 0) / P.length, half = P.length >> 1, avg = A => A.reduce((s, x) => s + x.m, 0) / A.length;
-    const still = Math.abs(avg(P.slice(0, half)) - avg(P.slice(half))) < .35 && P.every(x => Math.abs(x.m - mean) < 1.2);
+    const still = Math.abs(avg(P.slice(0, half)) - avg(P.slice(half))) < .35 * this.loose && P.every(x => Math.abs(x.m - mean) < 1.2 * this.loose);
     if (!still) { P.splice(0, half); this.full = 0; return null; }
     this.full = clamp((P.at(-1).t - P[0].t) / this.need, 0, 1); return this.full >= .98 ? mean : null;
   }
@@ -71,32 +92,52 @@ class Hold {
    mode 'wait': the notes stop at the line until the right one is held. 'roll': they never stop, and each note only has to be found and held for part of its length.
    Being a bit early or late is always fine. There is no score for timing.
    A saw slides from note to note, so the window round each note is very wide: up to 1.2 half steps to each side. Only where the tune itself has another note close by is it narrower on that side, so one can't count for the other */
+/* by = 'saw', 'sing' or 'say'. Sing: any octave is right, because voices sit in different places, and the window is wider still. Say: only the moment counts, not the pitch */
 const WIDE = 1.2, SURE = .5, DEAD = .25;      // past half of a half step the next note is nearer, so that is only Close
 class Run {
-  constructor({notes, home, bpm, rate = 1, mode = 'wait', tonic}) {
+  constructor({notes, home, bpm, rate = 1, mode = 'wait', by = 'saw', own = by === 'sing', wary = false}) {
+    this.home = home; this.by = by; this.cents = this.own = 0; this.finding = own ? new Hold(.5, 1) : null; this.easy = []; this.tried = 0; this.wary = wary; const wide = by === 'sing' ? 1.6 : WIDE, part = by === 'sing' ? .75 : .6;
     this.mode = mode; this.bps = bpm * rate / 60; this.ear = new Pitch(); this.end = notes.end; this.t = 0; this.streak = 0; this.best = 0; this.stuck = 0; this.quiet = 0; this.over = false; this.pos = mode === 'wait' ? -1.5 : -clamp(Math.round(4 * this.bps), 2, 4);
     const all = [...new Set(notes.map(n => n.s))], near = (s, way) => Math.min(...all.map(x => (x - s) * way).filter(x => x > 0), 99);
-    this.notes = notes.map((n, i) => { const sec = n.d / this.bps; return {...n, i, m: home + n.s, up: Math.min(WIDE, near(n.s, 1) * .6), down: Math.min(WIDE, near(n.s, -1) * .6), heat: 0, need: mode === 'wait' ? clamp(sec * .6, .12, 1.2) : clamp(sec * .25, .1, .35), at: null, wait: 0, state: ''}; });
+    this.notes = notes.map((n, i) => { const sec = n.d / this.bps; return {...n, i, m: home + n.s, up: Math.min(wide, near(n.s, 1) * part), down: Math.min(wide, near(n.s, -1) * part), heat: 0, need: mode === 'wait' ? clamp(sec * .6, .12, 1.2) : clamp(sec * .25, .1, .35), at: null, real: null, wait: 0, state: ''}; });
     /* the same note again straight away. One long note passes, because the mic can't tell bow strokes apart, but the page asks for one stroke each */
     this.notes.forEach((n, i) => { const b = this.notes[i + 1]; if (b && b.m === n.m && b.t - n.t - n.d < .01) n.more = n.again = b.again = true; });
   }
   /* the note being asked for now */
   get target() { return this.mode === 'wait' ? this.notes.find(n => !n.state) : this.notes.find(n => !n.state && n.t + n.d > this.pos) || null; }
   hear(m) { this.ear.hear(this.t, m); }
-  in(m, n) { return m != null && m - n.m <= n.up && n.m - m <= n.down; }
+  /* the pitch as this note sees it: for a voice, moved to the octave nearest the note */
+  near(m, n) { return m == null || !n || this.by === 'saw' ? m : n.m + mod(m - this.cents - n.m + 6, 12) - 6; }
+  /* singing: people carry a tune from whatever note they start on. So the song waits at its first note, and the first note that's held becomes it, in any octave. The whole tune moves there once, and stays. m = null keeps it where it is */
+  /* own: how far between two notes this singer starts, set once by the first note, half a half step at most. Good, Dead on and the glow are judged from it. cents starts there too, but follows the singer along */
+  settle(m) {
+    this.finding = null; if (m != null) { const first = Math.round(m); this.cents = this.own = m - first; let home = this.home + first - this.notes[0].m; home = 60 + mod(home, 12); const k = home - this.home; this.home = home; for (const n of this.notes) n.m += k; }
+    if (this.mode === 'roll') this.pos = this.notes[0].t - clamp(Math.round(4 * this.bps), 2, 4); this.found = true;
+  }
+  in(p, n) { const m = this.near(p, n), more = this.by === 'sing' && this.mode === 'wait' ? clamp((n.wait - 3) * .25, 0, 1.2) : 0; return m != null && m - n.m <= n.up + more && n.m - m <= n.down + more; }      // singing at your own pace: after three seconds of trying, the window slowly opens, so nobody gets stuck
   /* the way the pitch travels: flat on each note, then an easy slide that lands on the next one just as it starts */
   way(pos) {
     const N = this.notes; let i = 0; while (i < N.length - 1 && N[i + 1].t <= pos) i++; const a = N[i], b = N[i + 1]; if (!b || pos < a.t || a.m === b.m) return a.m;
     const g = Math.max(Math.min(.5 * this.bps, (b.t - a.t) * .6), b.t - a.t - a.d), u = clamp((pos - b.t + g) / g, 0, 1); return a.m + (b.m - a.m) * u * u * (3 - 2 * u);
   }
-  finish(n, how) { n.state = how; n.off = n.at == null ? null : n.at * 100; if (how === 'hit') { this.streak++; this.best = Math.max(this.best, this.streak); n.how = this.grade(n); n.dead = n.how === 'dead'; } else this.streak = 0; return n; }
-  grade(n) { const o = Math.abs(n.at); return o <= (n.d / this.bps < .45 ? DEAD + .1 : DEAD) ? 'dead' : o <= SURE ? 'good' : 'close'; }
+  finish(n, how) { n.state = how; n.off = n.at == null ? null : (n.real ?? n.at) * 100; if (how === 'hit') { this.streak++; this.best = Math.max(this.best, this.streak); if (this.by === 'sing') this.cents = clamp(this.cents + clamp(n.at, -.6, .6) * .25, -.6, .6); n.how = this.grade(n); n.dead = n.how === 'dead'; } else this.streak = 0; return n; }
+  /* the song follows a singer who drifts (at), but only the pitch really sung (real) can make a letter good, so a glowing letter is always the note it names */
+  grade(n) { const o = Math.max(Math.abs(n.real ?? n.at), Math.abs(n.now || 0)); return o <= (n.d / this.bps < .45 ? DEAD + .1 : DEAD) ? 'dead' : o <= SURE ? 'good' : 'close'; }
   /* moves time on by dt seconds. Gives back {m, on, n, off, travel, done}: the pitch now, is it in the window, the note it is for, how far off in half steps, is it sliding toward the note, and notes that were just finished */
   /* deaf: the game is playing a note to the person, so nothing they do counts against them */
   step(dt, deaf = false) {
+    if (this.by === 'say') return this.words(dt, deaf);
+    if (this.finding) { this.t += dt; const m = this.ear.at(this.t); this.hush = m == null ? (this.hush || 0) + dt : 0; if (this.hush > .3) this.wary = false;      // after Retune, a note still ringing on from before is not the new first note: wait for a quiet moment
+      /* a wobbly voice still counts as held: the smoothed pitch says whether it is, the plain one says whether it has come to rest */
+      const R = this.raws ||= []; if (deaf || this.wary || m == null) R.length = 0; else { if (R.length && Math.abs(this.ear.raw - R.at(-1).m) > 1.5) R.length = 0; R.push({t: this.t, m: this.ear.raw}); while (R[0].t < this.t - .4) R.shift(); }
+      const h = this.finding.hear(this.t, deaf || this.wary || m == null ? null : m), n = this.notes[0]; this.quiet = m == null && !deaf ? this.quiet + dt : 0; this.pos = Math.min(n.t, this.pos + dt * this.bps);      // people slide into a note, so it has to have come to rest, and only its last moment counts
+      /* a very wobbly voice never comes to rest, and the ear loses it now and then. After a second and a half of singing, the middle of the last second will do */
+      const E = this.easy, voiced = !deaf && !this.wary && this.t - (this.ear.anyAt ?? -9) < .15; if (!voiced) { if (this.hush > .3 || deaf || this.wary) E.length = 0; } else { this.tried += dt; if (E.at(-1)?.t !== this.ear.anyAt) E.push({t: this.ear.anyAt, m: this.ear.any}); }
+      while (E.length && E[0].t < this.t - 1) E.shift(); if (this.tried > 1.5 && E.length > 5 && this.t - E[0].t > .6) { const M = E.map(x => x.m), top = Math.max(...M), low = Math.min(...M), half = E.length >> 1, avg = A => A.reduce((s, x) => s + x, 0) / A.length; if (top - low < 3 && Math.abs(avg(M.slice(0, half)) - avg(M.slice(half))) < .9) { this.settle((top + low) / 2 * .5 + avg(M) * .5); return {m: null, on: false, n, early: false, off: null, travel: false, done: [], finding: true, wary: false, full: 1}; } }
+      if (h != null) { const P = R, avg = A => A.reduce((s, x) => s + x.m, 0) / A.length, now = avg(P.filter(x => x.t > this.t - .2)), was = avg(P.filter(x => x.t <= this.t - .2)); if (Math.abs(now - was) < .1) this.settle(now); } return {m: null, on: false, n, early: false, off: null, travel: false, done: [], finding: true, wary: this.wary && m != null, full: this.finding?.full || 0}; }
     this.t += dt; const m = this.ear.at(this.t), done = []; let early = false; this.quiet = m == null && !deaf ? this.quiet + dt : 0; let n = null, on = false;
     /* heat: slower at the edge of the window. at = where the pitch settled: the last quarter second counts most, so a slide into the note doesn't spoil it */
-    const settle = x => { const o = this.ear.raw - x.m; x.at = x.at == null ? o : x.at + (o - x.at) * Math.min(1, dt / .2); }, heat = x => { settle(x); x.heat += Math.abs(m - x.m) <= SURE ? dt : dt / 2; if (x.heat >= x.need) done.push(this.finish(x, 'hit')); };
+    const settle = x => { const o = this.near(this.ear.raw, x) - x.m; const k = Math.min(1, dt / .2), r = o + this.cents - this.own; x.at = x.at == null ? o : x.at + (o - x.at) * k; x.real = x.real == null ? r : x.real + (r - x.real) * k; }, heat = x => { settle(x); x.now = this.by === 'sing' && m != null ? this.near(m, x) - x.m + this.cents - this.own : 0; x.heat += Math.abs(this.near(m, x) - x.m) <= SURE ? dt : dt / 2; if (x.heat >= x.need) done.push(this.finish(x, 'hit')); };
     if (this.mode === 'wait') {
       n = this.target; const free = this.pos + dt * this.bps;
       if (!n) this.pos = free; else if (free < n.t) this.pos = free;                    // nothing at the line yet: roll on
@@ -105,16 +146,28 @@ class Run {
       if (n) { early = n.t - this.pos > .3; on = !early && this.in(m, n); }
     } else {
       this.pos += dt * this.bps; const late = .6 * this.bps, early = .45 * this.bps, at = this.pos - .12 * this.bps;      // the mic and the ear run about an eighth of a second behind
-      if (m != null) { let x = null; for (const y of this.notes) if (!y.state && at > y.t - early && at < y.t + y.d + late && this.in(m, y) && (!x || Math.abs(m - y.m) < Math.abs(m - x.m) - .01)) x = y; if (x) { on = true; n = x; heat(x); } }
+      if (m != null) { let x = null; for (const y of this.notes) if (!y.state && at > y.t - early && at < y.t + y.d + late && this.in(m, y) && (!x || Math.abs(this.near(m, y) - y.m) < Math.abs(this.near(m, x) - x.m) - .01)) x = y; if (x) { on = true; n = x; heat(x); } }
       for (const x of this.notes) if (!x.state && at >= x.t + x.d + late) done.push(this.finish(x, 'miss'));
       /* still holding a note that already counted is right too, until its bar has gone by */
-      if (!on && m != null) { const x = this.notes.find(x => x.state === 'hit' && this.pos > x.t - early && this.pos < x.t + x.d + .15 * this.bps && this.in(m, x)); if (x) { on = true; n = x; settle(x); if (x.how === 'good' && this.grade(x) === 'dead') { x.how = 'dead'; x.dead = true; x.off = x.at * 100; } } }      // it may still settle to dead on
+      if (!on && m != null) { const x = this.notes.find(x => x.state === 'hit' && this.pos > x.t - early && this.pos < x.t + x.d + .15 * this.bps && this.in(m, x)); if (x) { on = true; n = x; settle(x); x.now = 0; if (this.by === 'sing' && x.how !== 'close' && Math.abs(x.real) > SURE && this.pos < x.t + x.d && Math.abs(this.ear.speed()) < 1.5) { x.how = 'close'; x.dead = false; x.off = x.real * 100; } if (x.how === 'good' && this.grade(x) === 'dead') { x.how = 'dead'; x.dead = true; x.off = x.real * 100; } } }      // it may still settle to dead on
       n ||= this.target;
     }
     if (!this.over && this.pos >= this.end + (this.mode === 'wait' ? .6 : 1) && this.notes.every(x => x.state)) this.over = true;
-    const off = m == null || !n || early ? null : m - n.m; return {m, on, n, early, off, travel: off != null && !on && this.ear.speed() * -Math.sign(off) > 1.5, done};
+    const here = this.near(m, n), off = m == null || !n || early ? null : here - n.m; return {m: here, on, n, early, off, travel: off != null && !on && this.ear.speed() * -Math.sign(off) > 1.5, done};
   }
-  skip() { const n = this.target; if (n) { this.finish(n, 'skip'); this.pos = Math.max(this.pos, n.t + n.d); this.stuck = 0; } return n; }
+  /* a word was said */
+  said() { this.word = true; }
+  /* say: each word counts for the open note that's nearest in time */
+  words(dt, deaf) {
+    this.t += dt; const m = this.ear.at(this.t), done = []; this.quiet = m == null && !deaf ? this.quiet + dt : 0; let word = this.word && !deaf; this.word = false; let n = null; const hit = x => { x.at = 1; x.heat = x.need; this.finish(x, 'hit'); x.how = 'good'; x.dead = false; x.off = null; this.lit = {n: x, from: this.t, till: this.t + .25}; done.push(x); };
+    /* 'F sharp' is two beats of the voice. The second one only counts when a note is due right then */
+    if (word && this.lit && /[♯♭]/.test(this.lit.n.name) && this.t - this.lit.from < .5) { const x = this.target; if (!x || Math.abs(x.t - this.pos) / this.bps > .15) word = false; }
+    if (this.mode === 'wait') { n = this.target; const free = this.pos + dt * this.bps; this.pos = !n || free < n.t ? free : n.t; if (n && word && n.t - this.pos <= .3) { this.pos = Math.max(this.pos, n.t); hit(n); } }
+    else { this.pos += dt * this.bps; const at = this.pos - .12 * this.bps, open = this.notes.filter(x => !x.state && at > x.t - .3 * this.bps && at < x.t + Math.min(x.d, .5 * this.bps) + .3 * this.bps); if (word && open.length) hit(open.reduce((a, b) => Math.abs(b.t - at) < Math.abs(a.t - at) ? b : a)); for (const x of this.notes) if (!x.state && at >= x.t + x.d + .3 * this.bps) done.push(this.finish(x, 'miss')); }
+    n = this.lit && this.lit.till > this.t ? this.lit.n : this.target; if (!this.over && this.pos >= this.end + (this.mode === 'wait' ? .6 : 1) && this.notes.every(x => x.state)) this.over = true;
+    return {m: this.lit?.till > this.t ? n.m : null, on: this.lit?.till > this.t, n, early: !!n && !n.state && n.t - this.pos > .3, off: null, travel: false, done};
+  }
+  skip() { if (this.finding) return this.settle(null); const n = this.target; if (n) { this.finish(n, 'skip'); this.pos = Math.max(this.pos, n.t + n.d); this.stuck = 0; } return n; }
   /* how it went, without a word about timing */
   sum() {
     const N = this.notes, hit = N.filter(n => n.state === 'hit'), off = hit.length ? hit.reduce((s, n) => s + n.off, 0) / hit.length : 0;
@@ -125,6 +178,6 @@ class Run {
     return {all: N.length, hit: hit.length, dead: hit.filter(n => n.dead).length, solid: hit.filter(n => n.how !== 'close').length, best: this.best, off, hard: keep(worst(Object.values(by))), pair: keep(worst(Object.values(two)))};
   }
 }
-const C = {read, pick, spell, moved, tonicOf, loud, both, fit, Pitch, Hold, Run, name: m => NAMES[mod(Math.round(m), 12)], sing: s => SING[mod(s, 12)], clamp};
+const C = {read, homeOf, pick, spell, moved, tonicOf, loud, both, step, keyOf, sign, write, pieces, ladder, fit, Pitch, Hold, Run, name: m => NAMES[mod(Math.round(m), 12)], sing: s => SING[mod(s, 12)], clamp};
 if (typeof window !== 'undefined') window.SmithCore = C; if (typeof module !== 'undefined') module.exports = C;
 })();

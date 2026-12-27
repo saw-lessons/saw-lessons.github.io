@@ -68,8 +68,10 @@
   "saw-smith/game.js",
   "saw-smith/index.html",
   "saw-smith/player.js",
+  "saw-smith/signs.js",
   "saw-smith/sound.js",
   "saw-smith/tunes.js",
+  "saw-smith/voice.js",
   "snip.js",
   "songs-data.js",
   "sound.js"

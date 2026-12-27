@@ -16,6 +16,7 @@
        bar = beats in a bar of the sheet, pulse = how much faster its BPM counts, key = its key, only when they differ from the song's. not = parts that are not on it, low: true = it is written in the low clef
      easy = id of the part to start on. easyScore = a second, easier sheet for Beginner, same shape as score.
      A part can have its own key, when the song changes key, its own bpm, when it speeds up, and its own video and by (another band's version), and watch: true when it is only for watching: no Try it.
+     bars = how long a part is, when start and stop don't come to whole bars. uneven: true = its bars are not all the same length: no bar lines, and the page counts its beats instead.
      tune (free-to-use songs only) fills the bar from the start, with bars = how long it is. */
 window.SONGS = [
   {id: 'engel', name: 'Engel', by: 'Rammstein', bpm: 96.05, key: 'D dorian', video: 'x2rQzv8OWEY',
@@ -44,6 +45,11 @@ window.SONGS = [
     {id: 'higher', name: 'Same shape, higher', bars: 4, tune: '3 2:.5 3:.5 1 3 2:.5 3:.5 1 3 2:.5 3:.5 1 3 2:.5 3:.5 1'},
     {id: 'big', name: 'The big one', bars: 4, tune: '6 6:.5 6:.5 5:.5 4:.5 3 3:.5 3:.5 2:.5 1:.5 2 2:.5 2:.5 3:.5 2:.5 1 L7:.5 1:.5 L6'},
     {id: 'metal', name: 'Metal version', by: 'August Burns Red', video: 'lanzeMEEgYM', start: 0, stop: 168, watch: true}]},
+  {id: 'jingle-bell-rock', name: 'Jingle Bell Rock', by: 'Bobby Helms', bpm: 120, key: 'D', video: 'Gqwk7uR1BI8', easy: 'middle', parts: [
+    {id: 'intro', name: 'Intro', start: 0, stop: 8, look: 'the electric guitar, before any singing. Guitar takes this one', role: 'Backing part', rough: true},
+    {id: 'verse', name: 'Verse', start: 6, stop: 24, look: 'the tune everybody knows. The voice comes in just before 0:08', role: 'Singing part', rough: true},
+    {id: 'middle', name: 'Middle part', start: 38, stop: 56, look: 'the tune changes and climbs. The voice comes in just after 0:39', role: 'Singing part', rough: true},
+    {id: 'spoons', name: 'Spoons along', start: 8, stop: 40, look: 'a friend on spoons: count 1, 2, 3, 4 and tap on 2 and 4, one tap a second', role: 'Backing part', rough: true}]},
   {id: 'enter-sandman', name: 'Enter Sandman', by: 'Metallica', bpm: 123, key: 'Em', video: 'CD-E-LDc384', film: '2bZPb025Wjw', filmLag: 0,
     easyScore: {at: '29946976/scores/7755122', by: 'Lacey McNamara', bars: {intro: '1 to 4'}},
     score: {at: '24350591/scores/7011043', by: 'James Anderson', bars: {intro: '1 to 8'}}, parts: [
@@ -60,6 +66,15 @@ window.SONGS = [
   {id: 'seven-nation-army', name: 'Seven Nation Army', by: 'The White Stripes', bpm: 123, key: 'Em', video: 'LqE0H-dYHlo', film: '0J2QdDbelmY', parts: [
     {id: 'riff', name: 'The riff', start: 0, stop: 7.8, look: 'the low guitar all alone, the riff twice'},
     {id: 'loud', name: 'The loud riff', start: 50.73, stop: 66.34, look: 'the same riff, loud, whole band', role: 'Backing part', rough: true}]},
+  {id: 'in-a-gadda-da-vida', name: 'In-A-Gadda-Da-Vida', by: 'Iron Butterfly', bpm: 119, key: 'Dm', video: 'hNBgEirKxq8', parts: [
+    {id: 'riff', name: 'The riff', start: 8.87, stop: 25, look: 'bass first, then the guitar joins in on the same riff', rough: true},
+    {id: 'verse1', name: 'Verse 1', start: 25, stop: 41.13, look: 'the voice, with the riff going round under it', role: 'Singing part', rough: true}]},
+  {id: 'bohemian-rhapsody', name: 'Bohemian Rhapsody', by: 'Queen', bpm: 72, key: 'Bb', video: 'fJ9rUzIMcZQ', easy: 'ballad', parts: [
+    {id: 'intro', name: 'Intro', start: 1, stop: 16, bars: 4.5, uneven: true, look: 'only voices, until the piano comes in', role: 'Singing part', rough: true},
+    {id: 'ballad', name: 'Slow ballad', start: 57, stop: 83.67, look: 'one voice and a piano, slow', role: 'Singing part', rough: true},
+    {id: 'solo', name: 'Guitar solo', key: 'Eb', start: 157.33, stop: 184, look: 'the guitar sings the tune, slow and high', rough: true},
+    {id: 'opera', name: 'Opera bit', key: 'A', start: 184, stop: 211.04, bpm: 142, look: 'plinking piano, then a crowd of voices from about 3:07', role: 'Singing part', rough: true},
+    {id: 'heavy', name: 'Heavy part', key: 'Eb', start: 249, stop: 262.91, bpm: 138, look: 'the big guitar riff, with singing coming in over it at 4:16. Guitar takes this one', role: 'Backing part', rough: true}]},
   {id: 'sound-of-silence', name: 'The Sound of Silence', by: 'Disturbed', bpm: 83, key: 'F#m', video: 'u9Dg-g7t2l4', easy: 'verse1',
     easyScore: {at: '1435401/scores/4823572', by: 'Esdras de Souza', bars: {intro: '1 to 3', verse1: '4 to 18'}},
     score: {at: '27236922/scores/5247735', by: 'Jonathan Humphries', bars: {verse1: '4 to 19', verse2: '20 to 35', verse3: '36 to 51', verse4: '52 to 66', verse5: '67 to 84'}}, parts: [

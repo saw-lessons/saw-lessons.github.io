@@ -17,7 +17,7 @@ p{margin:0}
 .poster{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;padding:14px 16px 0;overflow:hidden;background:radial-gradient(circle at 50% 78%,#ff7a3c 0,#d5421f 26%,var(--rust) 58%)}
 .poster h1{font-size:clamp(74px,25vw,150px);line-height:.8;text-align:center;color:var(--steel-hi);filter:drop-shadow(0 4px 0 #5f1409)}
 .poster .teeth{display:block;width:min(88vw,520px);height:16px;margin-top:8px;filter:drop-shadow(0 4px 0 #5f1409)}
-.poster img{flex:1;min-height:0;display:block;max-width:100%;object-fit:contain;object-position:50% 100%;margin-top:6px}
+.poster img{flex:1;min-height:0;display:block;max-width:100%;object-fit:contain;object-position:50% 100%;margin-top:6px;transform:scaleX(-1)}
 .deck{background:var(--iron);border-top:6px solid var(--hot)}
 .fine{font-size:16px;line-height:1.3;color:var(--soft)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -25,8 +25,8 @@ p{margin:0}
 #sawPic{flex:1;min-height:150px;max-height:340px;width:calc(100% + 32px);margin:0 -16px;display:block}
 .got{display:flex;align-items:center;gap:10px;min-height:58px;font-weight:700;font-size:21px;line-height:1.2}.got b{flex:none;font:800 30px/1 var(--display);color:var(--spark);min-width:40px}
 /* the tune */
-.pickOne{display:grid;gap:8px}.lines{grid-template-columns:1fr 1fr}.lines.many{grid-template-columns:repeat(4,1fr) 1.5fr}.speeds{grid-template-columns:repeat(4,1fr)}
-.pickOne button{padding:8px 2px}.lines button,.speeds button{font-size:16px}
+.pickOne{display:grid;gap:8px}.lines{grid-template-columns:1fr 1fr}.lines.many{grid-template-columns:repeat(4,1fr) 1.5fr}.speeds{grid-template-columns:repeat(4,1fr)}.three{grid-template-columns:repeat(3,1fr)}
+.pickOne button{padding:8px 2px}.lines button,.speeds button,.three button{font-size:16px}
 .pickOne.how button{align-items:flex-start;text-align:left;padding:10px 14px;font-size:20px}.pickOne.how small{font-size:16px}
 .lab{font-weight:700;color:var(--soft);font-size:16px;margin-bottom:5px}
 .pickOne button:not([aria-pressed=true]){background:var(--iron-3);color:var(--text);box-shadow:inset 0 -3px #23282c}
@@ -79,14 +79,16 @@ p{margin:0}
  <div class="pad" style="flex:1">
   <div class="head"><h2 id="tuneName"></h2><button class="quiet" id="toList">Tunes</button><button class="quiet" id="mySaw">Retune</button></div>
   <div id="parts"><p class="lab" id="l1">Which part</p><div class="pickOne lines" id="lines" role="group" aria-labelledby="l1"></div></div>
+  <div><p class="lab" id="l3">Play it with</p><div class="pickOne three" id="by" role="group" aria-labelledby="l3"><button data-v="saw">My saw</button><button data-v="sing">Sing it</button><button data-v="say">Say it</button></div><p class="fine" id="sayNote" hidden style="margin-top:6px"></p></div>
   <div class="pickOne how" id="how" role="group" aria-label="How the notes move">
    <button data-v="wait">Wait for me<small>Each note stops until you hit it.</small></button>
    <button data-v="roll">Keep rolling<small>The notes never stop. Early or late is fine.</small></button>
   </div>
   <div><p class="lab" id="l2">Speed</p><div class="pickOne speeds" id="speeds" role="group" aria-labelledby="l2"><button data-v="0.25">Slowest</button><button data-v="0.5">Slow</button><button data-v="0.75">Middle</button><button data-v="1">Full</button></div></div>
+  <p class="fine" id="also" hidden>The Full lesson page writes the F in this tune as E sharp. Same sound.</p>
   <p class="fine" id="quick" hidden></p>
   <p class="warn" id="tooWide" hidden></p>
-  <div class="head"><p style="flex:1" id="starts"></p><button class="quiet" id="down">Lower</button><button class="quiet" id="up">Higher</button></div>
+  <div class="head" id="startRow"><p style="flex:1" id="starts"></p><button class="quiet" id="down">Lower</button><button class="quiet" id="up">Higher</button></div>
   <p class="warn" id="trouble" role="alert" hidden></p>
   <div class="two foot"><button id="listen" style="min-height:64px">Watch and hear it</button><button class="main" id="start">Play</button></div>
  </div>
@@ -109,6 +111,8 @@ p{margin:0}
 <script src="sound.js"></script>
 <script src="bend.js"></script>
 <script src="player.js"></script>
+<script src="signs.js"></script>
+<script src="voice.js"></script>
 <script src="draw.js"></script>
 <script src="game.js"></script>
 </body></html>

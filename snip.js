@@ -55,7 +55,7 @@ class SongSheet {
   show({song, part, beats, rate, bars, own, skip = 0}) {
     const not = song.score?.not?.includes(part.id), s = not ? null : song.score, live = !this.preview, [line, win, credit] = this.score.children; this.el.hidden = !!part.watch || !!part.tune; if (this.el.hidden) { win.replaceChildren(); this.at = ''; return; }
     const what = own === 'mine' ? 'Green is what you tapped in. Grey is the scale.' : own ? '' : `${song.keyRough || part.keyRough ? 'Our best guess at the scale' : 'The scale'} ${song.name} mostly uses, not its tune.`;
-    credit.hidden = win.hidden = !s; if (!s) { line.textContent = what && what + (not ? ' This part is not on the free sheet.' : ' No free, easy sheet of this song turned up.'); win.replaceChildren(); this.at = ''; return; }
+    credit.hidden = win.hidden = !s; if (!s) { line.textContent = what && what + (not ? ' This part is not on the free sheet.' : ' There is no sheet for this song here yet.'); win.replaceChildren(); this.at = ''; return; }
     const page = `https://musescore.com/${/^\d/.test(s.at) ? 'user/' : ''}${s.at}`, long = Math.max(1, Math.round(beats / (s.bar || song.bar))), run = (n, most = 1e9) => `${n} to ${Math.min(most, n + long - 1)}`;
     const same = part.video ? null : song.parts.find(p => !p.video && p.start != null && Math.abs(p.start - part.start) < .6 && s.bars?.[p.id] != null); let known = s.bars?.[part.id] ?? s.bars?.[same?.id];
     if (typeof known === 'string') { const [a, z] = known.match(/\d+/g).map(Number); if (same?.stop != null && z - a + 1 === beatsOf(same, song) / (s.bar || song.bar)) known = a; }      // as long as the part: any stretch of it can be named
@@ -97,14 +97,14 @@ class SongSnip {
     const ears = p.tune || o.video || !at.id ? [] : tapped(this.song, at, Math.round(((this.part.start ?? 0) - (at.start ?? 0)) * this.song.bpm / 60), this.beats); this.mine = !!ears.length;      // what the person tapped in on the song page, on this device
     this.notes = p.tune ? SongRoll.tune(p.tune, {home: s.home, scale: s.scale}) : ears;       // only tunes that are free to use have any
     this.el.children[0].textContent = s.name; this.el.children[1].textContent = o.say || ''; this.el.children[1].hidden = !o.say;
-    this.roll.set({notes: this.notes, mine: this.mine, guide: SongRoll.guide(s.home, s.scale, this.beats), home: s.home, scale: s.scale, beats: this.beats, bar: s.bar}); this.roll.at(0, false); this.aim(); this.show();
+    this.roll.set({notes: this.notes, mine: this.mine, guide: SongRoll.guide(s.home, s.scale, this.beats), home: s.home, scale: s.scale, beats: this.beats, bar: this.line = this.part.uneven ? this.beats : s.bar}); this.roll.at(0, false); this.aim(); this.show();
   }
   aim() { const a = this.lag == null || this.part.start == null ? null : this.part.start + this.lag; this.loop.set({video: this.video, name: this.song.name, start: a, stop: a == null || this.part.stop == null ? null : this.loose ? this.part.stop : a + this.beats * 60 / this.song.bpm, look: this.part.look, upTo: a == null || this.part.stop == null ? null : this.part.stop + this.lag}); this.loop.el.hidden = !this.video || this.part.start == null; }
   canFilm() { return !this.loop.el.hidden && !this.loop.o.preview && !this.loop.bad && navigator.onLine; }
   async sound(as) {                                                                        // the page's own clock: beats, or the notes of a free tune
     now?.stop(); SawLoop.hush(); this.stop(); now = this; this.mode = as; this.show(); const s = this.song;
     band.clickOn = click.on && as === 'try'; if (as === 'try') inView(this.hearBtn.parentNode, this.roll.el); band.beatOn = false; band.tuneOn = as === 'hear';
-    try { await band.start({bpm: s.bpm, rate: this.rate, bar: s.bar, beats: this.beats, notes: this.notes, from: 0, countIn: s.bar}); } catch { this.stop(); return; }
+    try { await band.start({bpm: s.bpm, rate: this.rate, bar: this.line, beats: this.beats, notes: this.notes, from: 0, countIn: s.bar}); } catch { this.stop(); return; }
     if (this.mode !== as) { if (!now) band.stop(); return; }
     cancelAnimationFrame(this.raf); const go = () => { if (this.mode !== as) return; this.roll.at(band.pos()); this.raf = requestAnimationFrame(go); }; go();
   }
