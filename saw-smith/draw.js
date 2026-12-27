@@ -13,7 +13,7 @@ class Stage {
   say(t, x, y, px, col, font = BIG, w = 800, align = 'center') { const {c} = this; c.font = `${w} ${px}px ${font}`; c.textAlign = align; c.textBaseline = 'middle'; c.fillStyle = col; c.fillText(t, x, y); }
   show(o, dt) {
     this.size(); const {c, h} = this, {run, look} = o, beside = h <= 330 && this.w >= 540, under = !beside && h > 330, box = beside ? {x: Math.round(this.w - Math.min(this.w * .4, (h - 48) * 1.24)), y: 0, w: Math.round(Math.min(this.w * .4, (h - 48) * 1.24)), h} : under ? {x: 0, y: h - Math.round(clamp(h * .37, 140, 270)), w: this.w, h: Math.round(clamp(h * .37, 140, 270))} : null,
-      w = beside ? box.x : this.w, wordH = box ? 0 : 38, laneH = under ? box.y : h - wordH, line = Math.round(clamp(w * .27, 88, 190)), ppb = Math.max(76, w / 6.5, 30 / Math.min(...run.notes.map(n => n.d)), ...(this.run === run ? run.notes.map((n, i) => n.sign && i ? 50 / (n.t - run.notes[i - 1].t) : 0) : [])), X = b => line + (b - run.pos) * ppb;
+      w = beside ? box.x : this.w, wordH = box ? 0 : 38, laneH = under ? box.y : h - wordH, line = Math.round(clamp(w * .27, 88, 190)), near = Math.max(76, w / 6.5, 30 / Math.min(...run.notes.map(n => n.d)), ...(this.run === run ? run.notes.map((n, i) => n.sign && i ? 50 / (n.t - run.notes[i - 1].t) : 0) : [])), ppb = Math.max(near, Math.min(near * (o.zoom || 1), (w - line) / run.bps)), X = b => line + (b - run.pos) * ppb;
     const end = laneH - 20, foot = 20; if (this.run !== run || this.home !== run.home) { this.run = run; this.home = run.home; this.nameAt = null; this.at = SmithCore.ladder(run.notes, run.home); this.key = SmithCore.write(run.notes, run.home, o.bar); for (const n of run.notes) { n.rung = this.at(n.m); n.pieces = SmithCore.pieces(n, o.bar, o.value || 1); } }
     /* up and down goes by the staff: one step is from a line to the space next to it */
     const top = Math.max(9.5, ...run.notes.map(n => n.rung + 1.6)), low = Math.min(-1.5, ...run.notes.map(n => n.rung - 1.6)), step = Math.min(19, end / (top - low)), off = (end - step * (top - low)) / 2, L = s => off + (top - s) * step, Y = m => L(this.at(m)), bh = clamp(step * 1.25, 17, 24);
@@ -23,6 +23,7 @@ class Stage {
     const goal = look?.n;
     /* beats */
     for (let b = Math.ceil(run.pos - line / ppb); X(b) < w; b++) { if (b < 0 || b > run.end) continue; const one = b % o.bar === 0; c.fillStyle = one ? 'rgba(255,240,214,.4)' : 'rgba(221,227,230,.07)'; c.fillRect(X(b) - 1, 0, one ? 2 : 1, laneH - foot); }
+    /* near = beats this far apart are easy to read. The scroll speed spreads them out, but a second of notes always stays in sight */
     /* the staff, as a ghost behind everything: five lines, the treble clef curled round the G line, and the sharps or flats of the key */
     c.fillStyle = 'rgba(255,240,214,.36)'; for (let i = 0; i < 5; i++) c.fillRect(0, L(i * 2) - 1, w, 2);
     const sp = step * 2, put = (k, x, s, col, z = 1) => { c.save(); c.translate(x, L(s)); c.scale(sp / 10 * z, sp / 10 * z); c.fillStyle = col; c.fill(ink(k)); c.restore(); }, GHOST = 'rgba(255,240,214,.27)';

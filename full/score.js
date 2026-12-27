@@ -1,4 +1,4 @@
-/* score.js: the whole tune on the staff, line under line, for the Full lesson page. Needs roll.js.
+/* score.js: the whole tune on the staff, line under line, for the Full pieces page. Needs roll.js.
    Score.show({notes, beats, bar, home})  draws it.   Score.at(beat) lights the note that sounds, -1 for none.   Score.say({sing, name, step}, words) spells it out, or shows the words when no note sounds
    Score.onLine = beat => {...}  a line was tapped. Only for tunes that are free to print. */
 const Score = (() => {
@@ -8,7 +8,7 @@ const Score = (() => {
   const where = s => s < 0 ? s === -1 ? 'just under the lines' : 'below the lines' : s > 8 ? s === 9 ? 'just over the lines' : 'above the lines' : s % 2 ? `${NTH[(s - 1) / 2]} space up` : s === 0 ? 'bottom line' : s === 8 ? 'top line' : s === 4 ? 'middle line' : `${NTH[s / 2]} line up`;
   function show(o) {
     const el = $('score'), w = el.clientWidth; if (!w) return;
-    const fine = Math.min(...o.notes.map(n => n.d)), need = fine < .9 ? 54 : fine < 1.9 ? 32 : 18, room = w - (w < 520 ? 122 : 160), most = Math.floor(room / (o.bar * need)), all = Math.round(o.beats / o.bar), key = JSON.stringify([w, o.home, o.beats, o.print, o.notes.map(n => [n.t, n.d, n.m])]);
+    const fine = Math.min(...o.notes.map(n => n.d)), need = o.print?.px ? o.print.px : fine < .9 ? 54 : fine < 1.9 ? 32 : 18, room = w - (w < 520 ? 122 : 160), most = Math.floor(room / (o.bar * need)), all = Math.round(o.beats / o.bar), key = JSON.stringify([w, o.home, o.beats, o.print, o.notes.map(n => [n.t, n.d, n.m])]);
     if (key === had) return; had = key; lines = []; el.replaceChildren();
     const step = most ? o.bar * Math.min(o.bar === 2 ? 6 : 4, most, all) : o.bar / 2;                     // a long bar takes two lines on a phone
     for (let t0 = 0; t0 < o.beats - .01; t0 += step) {

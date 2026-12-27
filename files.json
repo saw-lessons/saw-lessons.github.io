@@ -74,6 +74,7 @@
   "saw-smith/voice.js",
   "snip.js",
   "songs-data.js",
-  "sound.js"
+  "sound.js",
+  "topbar.js"
  ]
 }

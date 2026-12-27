@@ -2,16 +2,16 @@
 {
 const C = window.SmithCore, K = window.SmithInk, $ = id => document.getElementById(id), forge = new Forge(), mic = new Mic(), calm = !!window.matchMedia?.('(prefers-reduced-motion:reduce)').matches;
 /* what this device remembers: the saw's lowest and highest note, and the last choices */
-const KEY = 'sawsmith.v1', S = {saw: null, by: 'saw', tune: 'ode', part: {}, nudge: {}, mode: 'wait', rate: .5, beat: true}; try { Object.assign(S, JSON.parse(localStorage.getItem(KEY)) || {}); } catch {}
-if (!(S.saw && S.saw.hi - S.saw.lo >= 3)) S.saw = null; delete S.skipped; if (!['saw', 'sing', 'say'].includes(S.by)) S.by = 'saw'; if (!['wait', 'roll'].includes(S.mode)) S.mode = 'wait'; if (![.25, .5, .75, 1].includes(S.rate)) S.rate = .5; if (typeof S.nudge !== 'object' || !S.nudge) S.nudge = {}; if (typeof S.part !== 'object' || !S.part) S.part = {};
+const ZOOM = [1, 1.5, 2, 3], KEY = 'sawsmith.v1', S = {saw: null, by: 'saw', tune: 'ode', part: {}, nudge: {}, mode: 'wait', rate: .5, zoom: 1, beat: true}; try { Object.assign(S, JSON.parse(localStorage.getItem(KEY)) || {}); } catch {}
+if (!(S.saw && S.saw.hi - S.saw.lo >= 3)) S.saw = null; delete S.skipped; if (!['saw', 'sing', 'say'].includes(S.by)) S.by = 'saw'; if (!['wait', 'roll'].includes(S.mode)) S.mode = 'wait'; if (![.25, .5, .75, 1].includes(S.rate)) S.rate = .5; if (!ZOOM.includes(S.zoom)) S.zoom = 1; if (typeof S.nudge !== 'object' || !S.nudge) S.nudge = {}; if (typeof S.part !== 'object' || !S.part) S.part = {};
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
-let tune = TUNES.find(t => t.id === S.tune) || TUNES[0]; const part = () => tune.parts.find(p => p.id === S.part[tune.id]) || tune.parts[0], shift = () => S.by === 'saw' ? S.nudge[tune.id] || 0 : 0;
+let tune = TUNES.find(t => t.id === S.tune) || TUNES.find(t => t.id === 'ode'); const part = () => tune.parts.find(p => p.id === S.part[tune.id]) || tune.parts[0], shift = () => S.by === 'saw' ? S.nudge[tune.id] || 0 : 0;
 const USUAL = {lo: 65, hi: 86};      // only for the drawing, until the saw is set up
 /* saws get swapped, so the first song of every visit starts with the lowest note. A visit is over after 45 minutes with no playing */
 let tunedAt = -1e9; const VISIT = 45 * 60, tuned = () => S.by !== 'saw' || performance.now() / 1000 - tunedAt < VISIT, stamp = () => { if (S.by === 'saw') tunedAt = performance.now() / 1000; };
 let talk = null, heardAt = 0, screen = 'home', run = null, stage = null, last = 0, watch = false, deaf = 0, nextHalf = 0, sung = 0, pop = null, lock = null, asking = 0;
 
-const show = (id, deepAs) => { screen = id; for (const s of document.querySelectorAll('.scr')) s.hidden = s.id !== id; $(id).scrollTop = 0; level(deepAs ?? LEVEL[id]); };
+const show = (id, deepAs) => { screen = id; for (const s of document.querySelectorAll('.scr')) s.hidden = s.id !== id; $(id).scrollTop = 0; window.SawBar?.show(id !== 'play' && id !== 'saw'); level(deepAs ?? LEVEL[id]); };
 /* the phone's Back button goes one screen back. at = how deep the page is in the browser's history now, floor = the first level this visit has, goal = the level the screen belongs on.
    Moving back in history takes the browser a moment, so only one move runs at a time */
 const LEVEL = {home: 0, tunes: 1, tune: 2, saw: 3, play: 3, end: 3}; let at = 0, floor = 0, goal = 0, going = 0;
@@ -25,9 +25,20 @@ const press = (box, v) => { for (const b of box.children) b.setAttribute('aria-p
 const trouble = t => { $('trouble').textContent = t; $('trouble').hidden = !t; };
 
 /* ---------- the tune ---------- */
-$('list').innerHTML = TUNES.map(t => `<button data-v="${t.id}">${t.name}<small>${t.id === 'ode' ? 'Beethoven. A good one to start with.' : t.game || 'For a party'}</small></button>`).join('');
-$('list').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.tune = b.dataset.v; tune = TUNES.find(t => t.id === S.tune); keep(); openTune(); };
-const openList = () => { halt(); for (const b of $('list').children) b.classList.toggle('on', b.dataset.v === tune.id); show('tunes'); };
+const CATS = [['easy', 'Easy first ones'], ['christmas', 'Christmas'], ['classical', 'Classical'], ['custom', 'Custom']].filter(([id]) => TUNES.some(t => t.cat === id));
+/* difficulty in saw teeth, 1 to 10. A tune shows the teeth of its hardest part, and the numbers from its easiest to its hardest */
+const toothy = n => `<svg class="teeth10" viewBox="0 0 104 20" role="img" aria-label="${n} of 10 teeth">${Array.from({length: 10}, (_, i) => `<path class="${i < n ? 't' : ''}" fill="${i < n ? '#ff7a3c' : '#1c2124'}" d="M${i * 10.4 + .5} 20V9L${i * 10.4 + 9.9} 0V20Z"/>`).join('')}</svg>`, rated = (t, p) => p.teeth ||= C.teeth(C.pick(t, p), p.bpm), span = t => { const a = t.parts.map(p => rated(t, p)); return [Math.min(...a), Math.max(...a)]; }, many = t => { const [a, b] = span(t); return `<span class="many">${toothy(b)}<span>${a === b ? a : a + ' to ' + b}</span></span>`; };
+$('cats').innerHTML = CATS.map(([id, name]) => { const n = TUNES.filter(t => t.cat === id).length; return `<button data-v="${id}">${name}<small>${n} ${n === 1 ? 'song' : 'songs'}</small></button>`; }).join('');
+const cat = () => CATS.some(c => c[0] === S.cat) ? S.cat : 'christmas', middle = (v, how) => { const b = [...$('cats').children].find(b => b.dataset.v === v); if (b) $('cats').scrollTo?.({left: b.offsetLeft - ($('cats').clientWidth - b.offsetWidth) / 2, behavior: how}); };
+const drawList = () => { press($('cats'), cat()); $('list').innerHTML = TUNES.filter(t => t.cat === cat()).map(t => `<button data-v="${t.id}" class="${t.id === tune.id ? 'on' : ''}"><span class="row"><span>${t.name}<small style="display:block">${t.id === 'ode' ? 'Beethoven. A good one to start with.' : t.game || t.by || ''}</small></span>${many(t)}</span></button>`).join(''); };
+const pickCat = (v, move) => { if (v !== cat()) { S.cat = v; keep(); drawList(); } if (move) middle(v, calm ? 'auto' : 'smooth'); };
+$('cats').onclick = e => { const b = e.target.closest('button'); if (b) pickCat(b.dataset.v, true); };
+/* whichever card is nearest the middle when the swipe comes to rest is the open one */
+let resting = 0; $('cats').addEventListener('scroll', () => { clearTimeout(resting); resting = setTimeout(() => { if (screen !== 'tunes') return; const box = $('cats'), mid = box.scrollLeft + box.clientWidth / 2; pickCat([...box.children].sort((a, b) => Math.abs(a.offsetLeft + a.offsetWidth / 2 - mid) - Math.abs(b.offsetLeft + b.offsetWidth / 2 - mid))[0].dataset.v); }, 90); }, {passive: true});
+/* a sideways swipe over the songs turns the page too */
+let from = null; $('list').addEventListener('touchstart', e => { const t = e.touches[0]; from = e.touches.length === 1 ? [t.clientX, t.clientY] : null; }, {passive: true}); $('list').addEventListener('touchend', e => { if (!from) return; const t = e.changedTouches[0], x = t.clientX - from[0], y = t.clientY - from[1]; from = null; if (Math.abs(x) < 60 || Math.abs(x) < 2 * Math.abs(y)) return; const i = CATS.findIndex(c => c[0] === cat()) + (x < 0 ? 1 : -1); if (CATS[i]) pickCat(CATS[i][0], true); });
+$('list').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.tune = b.dataset.v; tune = TUNES.find(t => t.id === S.tune); S.cat = tune.cat; keep(); openTune(); };
+const openList = () => { halt(); drawList(); show('tunes'); middle(cat(), 'auto'); };
 /* all parts of a tune keep one place on the saw. Only a tune wider than the saw is placed part by part */
 const letters = (notes, home) => { const to = C.tonicOf(tune, part()), k = home - C.homeOf(tune, part()); for (const n of notes) n.name = C.moved(n.letter, to, k); };
 const place = () => {
@@ -42,19 +53,19 @@ const place = () => {
 const drawTune = () => {
   const P = tune.parts, p = place(), n = p.notes[0], fast = Math.min(...p.notes.map(n => n.d)) * 60 / part().bpm / S.rate;
   if ($('lines').dataset.t !== tune.id) { $('lines').dataset.t = tune.id; $('lines').innerHTML = P.map(p => `<button data-v="${p.id}">${p.name}</button>`).join(''); } $('lines').classList.toggle('many', P.length > 4); $('parts').hidden = P.length < 2;
-  $('tuneName').textContent = tune.name; press($('lines'), part().id); press($('how'), S.mode); press($('speeds'), S.rate); $('starts').innerHTML = `Starts on <b>${n.name}</b>. Move it:`;
-  press($('by'), S.by); $('startRow').hidden = $('mySaw').hidden = S.by !== 'saw'; $('sayNote').hidden = S.by === 'saw'; $('sayNote').textContent = S.by === 'sing' ? 'Start on any note you like, and the tune moves to you. Sing the letter names.' : 'Say each letter name as it comes. The mic hears you speak, not which letter.';
+  $('tuneName').textContent = tune.name; press($('lines'), part().id); press($('how'), S.mode); press($('speeds'), S.rate); press($('zooms'), S.zoom); $('starts').innerHTML = `Starts on <b>${n.name}</b>. Move it:`;
+  const hard = rated(tune, part()); $('rate').innerHTML = toothy(hard) + `<span>How hard: ${hard} of 10 at full speed</span>`; press($('by'), S.by); $('startRow').hidden = $('mySaw').hidden = S.by !== 'saw'; $('sayNote').hidden = S.by === 'saw'; $('sayNote').textContent = S.by === 'sing' ? 'Start on any note you like, and the tune moves to you. Sing the letter names.' : 'Say each letter name as it comes. The mic hears you speak, not which letter.';
   $('also').hidden = !(S.by !== 'sing' && p.notes.some(n => n.letter === 'E♯') && (p.home - C.homeOf(tune, part())) % 12 === 0);
   $('quick').hidden = !(S.mode === 'roll' && fast < QUICK); $('quick').textContent = 'The quickest notes here go by too fast for the mic. Slower catches them.';
   $('tooWide').hidden = !p.over && !p.under; $('tooWide').textContent = p.over && p.under ? S.mode === 'wait' ? 'This is wider than your saw. You can skip a note you can’t reach.' : 'This is wider than your saw. Some notes will pass you by.' : p.over ? 'It goes too high for your saw here. Tap Lower.' : 'It goes too low for your saw here. Tap Higher.';
 };
 const QUICK = .23;      // seconds. Shorter notes than this are often missed in the tests
 const choose = (box, f) => box.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; f(b.dataset.v); keep(); drawTune(); });
-choose($('lines'), v => S.part[tune.id] = v); choose($('how'), v => S.mode = v); choose($('by'), v => S.by = v); choose($('speeds'), v => S.rate = +v); $('toList').onclick = openList;
+choose($('lines'), v => S.part[tune.id] = v); choose($('how'), v => S.mode = v); choose($('by'), v => S.by = v); choose($('speeds'), v => S.rate = +v); choose($('zooms'), v => S.zoom = +v); $('toList').onclick = openList;
 const nudge = d => { const was = place().home; for (let i = 0; i < 2 && place().home === was; i++) S.nudge[tune.id] = C.clamp(shift() + d, -12, 12); keep(); drawTune(); const p = place(); forge.ping(p.home + p.notes[0].s); }; $('down').onclick = () => nudge(-1); $('up').onclick = () => nudge(1);
 const openTune = why => { halt(); trouble(why || ''); drawTune(); show('tune'); };
-/* a link can open a tune: saw-smith/index.html#mountain-king. The names are the ones the Full lesson page uses */
-const linked = () => { const h = decodeURIComponent(location.hash.slice(1)).split('/'), t = TUNES.find(t => t.link === h[0]); if (!t) return false; tune = t; S.tune = t.id; if (t.parts.some(p => p.id === h[1])) S.part[t.id] = h[1]; keep(); return true; };
+/* a link can open a tune: saw-smith/index.html#mountain-king. The names are the ones Full pieces uses */
+const linked = () => { const h = decodeURIComponent(location.hash.slice(1)).split('/'), t = TUNES.find(t => t.link === h[0]); if (!t) return false; tune = t; S.tune = t.id; S.cat = t.cat; if (t.parts.some(p => p.id === h[1])) S.part[t.id] = h[1]; keep(); return true; };
 addEventListener('hashchange', () => { if (linked()) openTune(); });
 
 /* ---------- finding the ends of the saw ---------- */
@@ -82,7 +93,7 @@ $('sawNext').onclick = () => { if (side === 'hi') return newSaw({lo: got.lo, hi:
 $('sawOver').onclick = () => { got = {}; askSaw('lo'); };
 $('sawSkip').onclick = () => { if (side === 'hi') return newSaw(near() ? {lo: got.lo, hi: S.saw.hi} : {lo: got.lo, hi: got.lo + 19, guess: true}); sawDone(); };
 /* after = where the set-up goes when it's done. first: the first time ever, on to the easiest line, ready to play. tune: back to the tune. play: straight into the song */
-let after = 'first'; const sawDone = () => { stamp(); if (after === 'play') return begin(false); if (after === 'first') { tune = TUNES[0]; S.tune = tune.id; S.part[tune.id] = tune.parts[0].id; keep(); } openTune(); };
+let after = 'first'; const sawDone = () => { stamp(); if (after === 'play') return begin(false); if (after === 'first') { tune = TUNES.find(t => t.id === 'ode'); S.tune = tune.id; S.part[tune.id] = tune.parts[0].id; keep(); } openTune(); };
 $('mySaw').onclick = () => { after = 'tune'; openSaw(); }; $('go').onclick = () => { after = 'first'; S.saw || tuned() || S.by !== 'saw' ? openList() : openSaw(); };
 /* Retune in the middle of a song: the song stops, the mic stays on, and after the lowest note the same song starts over */
 $('retune').onclick = $('resaw').onclick = () => { const was = watch; cancelAnimationFrame(halt.id); run = null; forge.hush(); if (S.by !== 'saw') return begin(false, true); after = was ? 'tune' : 'play'; openSaw(); };
@@ -92,10 +103,12 @@ const begin = async (listen, wary = false) => {
   if (!listen && !tuned()) { after = 'play'; return openSaw(); }
   trouble(''); try { forge.wake(); } catch {} if (listen) { asking++; opening(false); mic.stop(); } else if (!await openMic()) return;
   const p = place(); watch = listen; run = new C.Run({notes: p.notes, home: p.home, bpm: part().bpm, rate: S.rate, mode: listen ? 'roll' : S.mode, by: listen ? 'saw' : S.by, wary}); talk = new Talk(); heardAt = 0; if (mic.throat) mic.throat.need = S.by === 'say' ? .55 : .72; if (!listen) stamp(); landing = null; stage ||= new Stage($('stage'), calm); stage.fresh(); nextHalf = Math.ceil(run.pos * 2); sung = 0; deaf = 0; pop = null; last = 0;
-  $('ping').hidden = $('skip').hidden = listen || S.mode === 'roll'; if (S.by === 'say') $('ping').hidden = true; if (S.by === 'sing' && !listen) $('ping').hidden = $('skip').hidden = false; $('retune').hidden = $('resaw').hidden = S.by === 'say'; $('beat').hidden = !listen && S.mode === 'wait'; drawBeat(); show('play'); awake(true); tick();
+  $('ping').hidden = $('skip').hidden = listen || S.mode === 'roll'; if (S.by === 'say') $('ping').hidden = true; if (S.by === 'sing' && !listen) $('ping').hidden = $('skip').hidden = false; $('retune').hidden = $('resaw').hidden = S.by === 'say'; $('beat').hidden = !listen && S.mode === 'wait'; drawBeat(); drawZoom(); $('said').textContent = said = ''; show('play'); awake(true); tick();
 };
 const drawBeat = () => { $('beat').textContent = S.beat ? 'Beat is on' : 'Beat is off'; };
 $('start').onclick = () => begin(false); $('listen').onclick = () => begin(true); $('again').onclick = () => begin(watch); $('other').onclick = () => openTune(); $('stop').onclick = () => openTune();
+/* how far apart the notes are, which is how fast they come in. The song itself stays as fast as it was */
+const drawZoom = () => { $('zoom').textContent = `Scroll ${S.zoom}x`; }; $('zoom').onclick = () => { S.zoom = ZOOM[(ZOOM.indexOf(S.zoom) + 1) % ZOOM.length]; keep(); drawZoom(); };
 $('beat').onclick = () => { S.beat = !S.beat; keep(); drawBeat(); };
 $('ping').onclick = () => { const n = run?.target; if (n) { run.ear.p.length = 0; deaf = performance.now() / 1000 + forge.ping(n.m + run.own); pop = {t: 'Listen', c: K.spark, till: deaf}; } };
 let skipAt = 0; $('skip').onclick = () => { const now = performance.now(); if (now - skipAt < 350) return; skipAt = now; run?.skip(); };
@@ -129,7 +142,7 @@ const frame = ms => {
   if (watch) { const n = run.notes.find(n => run.pos >= n.t - .02 && run.pos < n.t + n.d * .92); run.hear(n ? n.m : null); } else if (odd = !odd) { const m = now < deaf ? null : mic.hear(); run.hear(m); if (S.by === 'say' && talk.hear(heardAt ? now - heardAt : .03, m, mic.level)) run.said(); heardAt = now; }
   sounds(); const look = run.step(dt, now < deaf || watch); if (run.found) { run.found = false; letters(run.notes, run.home); nextHalf = Math.ceil(run.pos * 2); if (run.mode === 'roll') { $('ping').hidden = $('skip').hidden = true; forge.sing(run.notes[0].m + run.own, forge.now + .05, 2 / run.bps, true); } } if (watch) look.on = look.m != null, look.n = run.notes.find(n => n.t + n.d > run.pos) || null;
   for (const n of look.done) { if (n.state !== 'hit') continue; if (!watch && !n.more && S.by !== 'say') pop = {...GRADE[n.how], till: now + .5}; if (watch || S.by === 'say' || n.how !== 'close') callOut(n, now); }
-  const say = word(look, now), s = run.pos < 0 && run.mode === 'roll' && !run.finding ? String(Math.ceil(-run.pos)) : ''; if (say.t !== said && now > saidAt + .8) { $('said').textContent = said = say.t; saidAt = now; } stage.show({run, look, bar: tune.bar, mode: watch ? 'watch' : run.mode, saw: S.saw || USUAL, word: say, count: s, voice: S.by !== 'saw', value: part().value, hint: S.by === 'saw' ? '' : S.by === 'sing' ? watch ? 'Sing along' : 'Sing high or low' : watch ? 'Say it along' : 'Say it in time', name: bigName(now)}, dt);
+  const say = word(look, now), s = run.pos < 0 && run.mode === 'roll' && !run.finding ? String(Math.ceil(-run.pos)) : ''; if (say.t !== said && now > saidAt + .8) { $('said').textContent = said = say.t; saidAt = now; } stage.show({run, look, bar: tune.bar, mode: watch ? 'watch' : run.mode, saw: S.saw || USUAL, zoom: S.zoom, word: say, count: s, voice: S.by !== 'saw', value: part().value, hint: S.by === 'saw' ? '' : S.by === 'sing' ? watch ? 'Sing along' : 'Sing high or low' : watch ? 'Say it along' : 'Say it in time', name: bigName(now)}, dt);
   $('far').style.width = C.clamp(run.pos / run.end, 0, 1) * 100 + '%'; const hit = run.notes.filter(n => n.state === 'hit').length; $('tally').textContent = watch ? '' : run.streak > 3 && run.mode === 'roll' ? run.streak + ' in a row' : hit + ' of ' + run.notes.length;
   if (run.finding) $('skip').disabled = false; else if (run.mode === 'wait') $('skip').disabled = !run.target || run.pos < run.target.t - .3;
   if (run.over) return finish(); tick();

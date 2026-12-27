@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="../look.css">
 <style>
 [hidden]{display:none!important}html,body{height:100%}body{background:var(--iron);overflow:hidden}
-main{height:100%;height:100dvh}
+main{height:calc(100vh - var(--bar,0px));height:calc(100dvh - var(--bar,0px))}
 .scr{height:100%;overflow-y:auto;overflow-x:clip;display:flex;flex-direction:column}
 .pad{width:100%;max-width:620px;margin:0 auto;padding:12px 16px 16px;display:flex;flex-direction:column;gap:10px}
 .main{width:100%}
@@ -34,6 +34,14 @@ p{margin:0}
 .head{display:flex;align-items:center;gap:10px}.head h2{flex:1}.head button,.head a{min-height:44px;font-size:16px}
 .list{display:grid;gap:8px}.list button{align-items:flex-start;text-align:left;padding:9px 14px;font-size:21px}.list button:not(.on){background:var(--iron-3);color:var(--text);box-shadow:inset 0 -3px #23282c}.list small{font-size:16px}
 .head button,.head a{white-space:nowrap}
+/* the song kinds: swipe sideways, the one in the middle is open */
+.many{display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:16px;font-weight:600;white-space:nowrap}
+#rate path:not(.t){fill:#434b52}
+.cats{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:0 24%;scrollbar-width:none;overscroll-behavior-x:contain}.cats::-webkit-scrollbar{display:none}
+.cats button{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always;min-height:74px;padding:6px;font:800 32px/1 var(--display);text-align:center;align-items:center}.cats button:not([aria-pressed=true]){background:var(--iron-3);color:var(--soft);box-shadow:inset 0 -3px #23282c}.cats small{font-family:var(--body);font-weight:500;font-size:16px;margin-top:4px}
+.list .row{display:flex;align-items:center;gap:10px;width:100%}.list .row>span:first-child{flex:1}
+.teeth10{flex:none;display:block;width:88px;height:17px}.on .teeth10 path{fill:#c9a867}.on .teeth10 .t{fill:#a52a12}
+.rate{display:flex;align-items:center;gap:10px;font-size:16px;color:var(--soft)}
 .foot{margin-top:auto;position:sticky;bottom:0;padding:8px 0;margin-bottom:-8px;background:var(--iron)}
 /* playing */
 #play{overflow:hidden}
@@ -50,10 +58,11 @@ p{margin:0}
 .strip{display:flex;gap:1px}.strip i{flex:1 1 0;height:26px;background:var(--iron-3)}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.strip .hit{background:var(--hot)}.strip .dead{background:var(--spark)}
 @media(orientation:landscape) and (max-height:520px){#home{flex-direction:row}#home .poster,#home .deck{flex:1}.poster h1{font-size:15vh}#sawPic{min-height:110px}.deck{border-top:0;border-left:6px solid var(--hot);overflow:auto}.bar button,.keys button{min-height:44px}}
 </style></head><body>
+<!--SITE--><script src="../topbar.js" data-here="smith"></script><!--/SITE-->
 <main>
 <section class="scr" id="home">
  <div class="poster"><h1>Saw<br>Smith</h1><svg class="teeth" viewBox="0 0 520 16" preserveAspectRatio="none" aria-hidden="true"><path fill="#dde3e6" d="M0 0H520V5L510 16 500 5 490 16 480 5 470 16 460 5 450 16 440 5 430 16 420 5 410 16 400 5 390 16 380 5 370 16 360 5 350 16 340 5 330 16 320 5 310 16 300 5 290 16 280 5 270 16 260 5 250 16 240 5 230 16 220 5 210 16 200 5 190 16 180 5 170 16 160 5 150 16 140 5 130 16 120 5 110 16 100 5 90 16 80 5 70 16 60 5 50 16 40 5 30 16 20 5 10 16 0 5Z"/></svg><img src="../player.svg" alt="The saw player, bowing a musical saw"></div>
- <div class="deck"><div class="pad"><p>Bow your saw. The right note heats the steel.</p><button class="main" id="go">Play</button><!--SITE--><p class="fine"><a href="../">Back to the lessons</a></p><!--/SITE--></div></div>
+ <div class="deck"><div class="pad"><p>Bow your saw. The right note heats the steel.</p><button class="main" id="go">Play</button></div></div>
 </section>
 
 <section class="scr" id="saw" hidden>
@@ -70,7 +79,8 @@ p{margin:0}
 
 <section class="scr" id="tunes" hidden>
  <div class="pad">
-  <div class="head"><h2>Pick a tune</h2><!--SITE--><a class="plate quiet" href="../">Lessons</a><!--/SITE--></div>
+  <div class="head"><h2>Pick a tune</h2></div>
+  <div class="cats" id="cats" role="group" aria-label="Kinds of songs. Swipe sideways"></div>
   <div class="list" id="list"></div>
  </div>
 </section>
@@ -79,13 +89,15 @@ p{margin:0}
  <div class="pad" style="flex:1">
   <div class="head"><h2 id="tuneName"></h2><button class="quiet" id="toList">Tunes</button><button class="quiet" id="mySaw">Retune</button></div>
   <div id="parts"><p class="lab" id="l1">Which part</p><div class="pickOne lines" id="lines" role="group" aria-labelledby="l1"></div></div>
+  <p class="rate" id="rate"></p>
   <div><p class="lab" id="l3">Play it with</p><div class="pickOne three" id="by" role="group" aria-labelledby="l3"><button data-v="saw">My saw</button><button data-v="sing">Sing it</button><button data-v="say">Say it</button></div><p class="fine" id="sayNote" hidden style="margin-top:6px"></p></div>
   <div class="pickOne how" id="how" role="group" aria-label="How the notes move">
    <button data-v="wait">Wait for me<small>Each note stops until you hit it.</small></button>
    <button data-v="roll">Keep rolling<small>The notes never stop. Early or late is fine.</small></button>
   </div>
-  <div><p class="lab" id="l2">Speed</p><div class="pickOne speeds" id="speeds" role="group" aria-labelledby="l2"><button data-v="0.25">Slowest</button><button data-v="0.5">Slow</button><button data-v="0.75">Middle</button><button data-v="1">Full</button></div></div>
-  <p class="fine" id="also" hidden>The Full lesson page writes the F in this tune as E sharp. Same sound.</p>
+  <div><p class="lab" id="l2">Song speed</p><div class="pickOne speeds" id="speeds" role="group" aria-labelledby="l2"><button data-v="0.25">Slowest</button><button data-v="0.5">Slow</button><button data-v="0.75">Middle</button><button data-v="1">Full</button></div></div>
+  <div><p class="lab" id="l4">Scroll speed</p><div class="pickOne speeds" id="zooms" role="group" aria-labelledby="l4"><button data-v="1">1x</button><button data-v="1.5">1.5x</button><button data-v="2">2x</button><button data-v="3">3x</button></div></div>
+  <p class="fine" id="also" hidden>Full pieces writes the F in this tune as E sharp. Same sound.</p>
   <p class="fine" id="quick" hidden></p>
   <p class="warn" id="tooWide" hidden></p>
   <div class="head" id="startRow"><p style="flex:1" id="starts"></p><button class="quiet" id="down">Lower</button><button class="quiet" id="up">Higher</button></div>
@@ -97,7 +109,7 @@ p{margin:0}
 <section class="scr" id="play" hidden>
  <div class="bar"><button class="quiet" id="stop">Stop</button><button class="quiet" id="retune">Retune</button><div class="track"><i id="far"></i></div><output id="tally"></output></div>
  <p class="sr" id="said" role="status"></p><canvas id="stage" role="img" aria-label="Notes sliding toward the line"></canvas>
- <div class="keys"><button id="ping">Hear the note</button><button class="quiet" id="skip">Skip it</button><button class="quiet" id="beat">Beat on</button></div>
+ <div class="keys"><button id="ping">Hear the note</button><button class="quiet" id="skip">Skip it</button><button class="quiet" id="beat">Beat on</button><button class="quiet" id="zoom">Scroll 1x</button></div>
 </section>
 
 <section class="scr" id="end" hidden>

@@ -178,6 +178,13 @@ class Run {
     return {all: N.length, hit: hit.length, dead: hit.filter(n => n.dead).length, solid: hit.filter(n => n.how !== 'close').length, best: this.best, off, hard: keep(worst(Object.values(by))), pair: keep(worst(Object.values(two)))};
   }
 }
-const C = {read, homeOf, pick, spell, moved, tonicOf, loud, both, step, keyOf, sign, write, pieces, ladder, fit, Pitch, Hold, Run, name: m => NAMES[mod(Math.round(m), 12)], sing: s => SING[mod(s, 12)], clamp};
+/* how hard a part is on a saw at full speed, 1 to 10. Three things: how quickly the hand has to move (half steps a second, with the hardest fifth left out; the same note again counts as 1.8, because a saw rings on and has to be stopped), how many notes come in the busiest three seconds, and how wide it is. Ode to Joy, line 1, is a 1 */
+function teeth(notes, bpm) {
+  const beat = 60 / bpm, move = [], S = notes.map(n => n.s); let busy = 0;
+  notes.forEach((n, i) => { const b = notes[i + 1]; if (b && b.t > n.t) move.push((Math.abs(b.s - n.s) || 1.8) / Math.max(.08, (b.t - n.t) * beat)); busy = Math.max(busy, notes.filter(x => x.t >= n.t && (x.t - n.t) * beat < 3).length / 3); });
+  move.sort((a, b) => a - b); const quick = move.length ? move[Math.floor((move.length - 1) * .8)] : 0, wide = Math.max(...S) - Math.min(...S);
+  return clamp(Math.round(.85 * (1 + 2.2 * Math.log2(Math.max(1, quick / 3)) + 1.2 * Math.log2(Math.max(1, busy / 1.6)) + .12 * Math.max(0, wide - 7))), 1, 10);
+}
+const C = {read, homeOf, teeth, pick, spell, moved, tonicOf, loud, both, step, keyOf, sign, write, pieces, ladder, fit, Pitch, Hold, Run, name: m => NAMES[mod(Math.round(m), 12)], sing: s => SING[mod(s, 12)], clamp};
 if (typeof window !== 'undefined') window.SmithCore = C; if (typeof module !== 'undefined') module.exports = C;
 })();

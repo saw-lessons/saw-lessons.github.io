@@ -1,23 +1,18 @@
-/* lesson.css: only what the Full lesson page adds to look.css and songs.css */
-#songs{grid-template-columns:repeat(6,minmax(0,1fr))}#songs button{font:800 22px/1.05 var(--display);padding:7px 4px}#songs small{display:block;font:700 14px/1.15 var(--body);margin-top:3px}
+/* lesson.css: only what the Full pieces page adds to look.css and songs.css */
+#songs{grid-template-columns:repeat(6,minmax(0,1fr))}#songs button{font:800 22px/1.05 var(--display);padding:7px 4px}#songs h3{grid-column:1/-1;margin:6px 0 0;font:700 17px/1.2 var(--body);color:#fff}#songs h3:first-child{margin-top:0}#songs small{display:block;font:700 14px/1.15 var(--body);margin-top:3px}
 #addMine,#mineBox,#tapBand,#fileBand,#sheet{display:none!important}
-.slimBar{position:sticky;top:0;z-index:90;height:48px;box-sizing:border-box;padding:2px 8px;display:flex;gap:6px;background:#15181a}
-.slimBar a{flex:1 0 auto;display:flex;align-items:center;justify-content:center;gap:5px;height:44px;box-sizing:border-box;padding:2px 6px;font:700 17px/1.15 Barlow,"Segoe UI",sans-serif;white-space:nowrap;border-radius:4px;color:#15181a;background:linear-gradient(#dde3e6,#b8c1c6);box-shadow:inset 0 -3px #7e8a91;text-decoration:none}
-.slimBar a[aria-current]{background:var(--spark);box-shadow:inset 0 -3px #dfa955}.slimBar svg{width:20px;height:20px;flex:none;fill:currentColor}
-html{scroll-padding-top:56px}
 #lit{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:4px 16px;align-items:center;min-height:62px;padding:6px 12px;background:#15181a;color:#f1f3f4}
 #litSing{font:800 44px/1 var(--display);color:var(--spark);min-width:2.1ch}#litName{font:800 40px/1 var(--display);min-width:1.6ch}#litWhere{font-weight:700;font-size:18px;line-height:1.2}
 #lit.idle{grid-template-columns:minmax(0,1fr) auto}#litStop{min-height:44px;padding:4px 16px}#lit.idle #litSing,#lit.idle #litName{display:none}
-#meter{padding:0 10px 8px}
+#roll{scroll-margin-top:-8px}#meter{padding:0 10px 8px}
 #scoreBand h2{margin-bottom:4px}#scoreBand .in>p{margin:0 0 10px;font-weight:700}
 .scoreLine{margin:0 0 12px;background:var(--roll-paper,#e9ecec)}.scoreLine button{width:100%;min-height:44px;padding:4px 10px;font-size:17px;border-radius:0;flex-direction:row;justify-content:flex-start;text-align:left}
 #read ul{margin:8px 0 0;padding-left:22px}#read li{margin-bottom:6px;font-size:18px}
 #allTunes{min-height:48px;margin-bottom:4px}#songs .goal{color:var(--spark)}#songs .on .goal{color:var(--ink)}
 #tvOwn{margin:0;padding:10px 10px 0;font-weight:700;max-width:none}#clips{padding:8px 10px 0}
 #keyRow{display:grid;grid-template-columns:1fr auto 1fr 1.5fr;gap:6px;align-items:center;padding:0 10px 10px}#keyRow b{min-width:4.6em;text-align:center}#keyRow button{min-height:48px;padding:6px 4px}
-.sawloop .pip.mini.up{top:56px}
+.sawloop .pip.mini.up{top:52px}
 .pcOnly{display:inline}
 @media(max-width:760px){.pcOnly{display:none}#lit{min-height:50px;padding:3px 8px;gap:2px 10px}#litSing{font-size:34px}#litName{font-size:32px}#litWhere{font-size:15px}#meter{padding:0 8px 4px}#meter.nmSlot{margin-top:4px}#keyRow{padding:4px 8px 8px}#keyRow button{font-size:16px}
 .nmGo{min-height:44px;font-size:17px;padding:3px 8px}.nmGo svg{height:28px}.nm{grid-template-columns:70px minmax(0,1fr);gap:0 8px;padding:5px 6px;border-width:2px}.nm>svg{width:70px;grid-row:1/4}.nm .nmWord{min-height:46px}.nm .nmTry:nth-child(3){display:none}.nm .nmTries{gap:3px}.nm .nmTry svg{height:30px}.nm .nmCmp{grid-column:2;margin:2px 0 0;font-size:15px;min-height:0;line-height:1.15}.nm .nmEnd{margin:3px 0 0}.nm .nmEnd button{min-height:44px}.nm .nmSmall{font-size:13px;line-height:1.15}
-#songs{grid-template-columns:repeat(3,minmax(0,1fr))}#songs button{font-size:18px;min-height:52px;padding:4px 2px}#songs small{font-size:13px}.slimBar{padding:2px 4px;gap:4px}}
-@media(max-width:439.98px){.slimBar svg{display:none}.slimBar a{padding:2px 3px;font-size:clamp(15px,4.6vw,17px)}}
+#songs{grid-template-columns:repeat(3,minmax(0,1fr))}#songs button{font-size:18px;min-height:52px;padding:4px 2px}#songs small{font-size:13px}}
