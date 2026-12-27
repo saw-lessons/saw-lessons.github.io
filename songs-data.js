@@ -93,9 +93,11 @@ window.SONGS = [
     score: {at: '68992804/scores/14019157', by: 'E.T.W', bars: {intro: 5}}, parts: [
     {id: 'intro', name: 'Intro', start: 8, stop: 25, look: 'clean picked guitar'},
     {id: 'verse', name: 'Quiet verse', start: 25, stop: 74, look: 'the quiet singing', role: 'Singing part'}]},
-  {id: 'freak-on-a-leash', name: 'Freak on a Leash', by: 'Korn, Unplugged', bpm: 109, key: 'D', video: 'eawsfqfl0Ug', rough: true, parts: [
-    {id: 'intro', name: 'Intro', start: 0, stop: 9, look: 'the very start'},
-    {id: 'chorus', name: 'Chorus', start: 61, stop: 79, look: 'the sung chorus', role: 'Singing part'}]},
+  /* the album song. Its id has -original so that notes tapped to the live version, which was here before, stay saved under the old id and don't play against this one */
+  {id: 'freak-on-a-leash-original', name: 'Freak on a Leash', by: 'Korn', bpm: 103, key: 'D', video: 'jRGrNDV2mKc',
+    score: {at: '33848784/scores/11062693', by: 'empty_hooks', bars: {intro: '1 to 8', chorus: '33 to 41'}}, parts: [
+    {id: 'intro', name: 'Intro', start: 3, stop: 22, look: 'the guitars, before the voice'},
+    {id: 'chorus', name: 'Chorus', start: 79, stop: 99, look: 'the sung chorus', role: 'Singing part'}]},
   {id: 'auslaender', name: 'Ausländer', by: 'Rammstein', bpm: 125, key: 'Gm', video: '3eEA6H_y1VI',
     score: {at: '79422322/scores/13036594', by: 'knopka.olk', first: 0}, parts: [
     {id: 'intro', name: 'Intro', start: 0, stop: 15, look: 'the keyboard tune'},
