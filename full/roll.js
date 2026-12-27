@@ -105,9 +105,9 @@ class SongRoll {
     const r = Math.min(3, devicePixelRatio || 1); this.w = w; this.r = r;
     const tall = (h, small, big) => (typeof h === 'function' ? h(w, this.o) : h) || (w < 520 ? small : big); this.ha = tall(this.o.barHeight, 196, 280); this.hb = tall(this.o.sheetHeight, 128, 156) + this.under();
     for (const [c, h] of [[this.a, this.ha], [this.b, this.hb]]) { c.width = w * r; c.height = h * r; c.style.height = h + 'px'; }
-    this.px = this.o.px || Math.max(50, Math.min(84, w / 8.5)); this.x0 = Math.round(w < 520 ? Math.max(104, w * .3) : w * .24);
+    this.px = this.o.px || this.o.print?.roll || Math.max(50, Math.min(84, w / 8.5)); this.x0 = Math.round(w < 520 ? Math.max(104, w * .3) : w * .24);
     const cw = Math.min(16, w < 520 ? 12 : 16) * (3.6 + Math.abs(keyOf(this.o.home, this.o.scale).n) * 1.05); this.x0 = Math.max(this.x0, Math.round(cw + this.px * .55));      // the note on the line stays clear of the clef
-    if (this.o.still) { this.x0 = (w < 520 ? 92 : 130) + (this.o.print?.time ? 24 : 0); this.gap = this.o.print ? 18 : 0; this.px = Math.min(110, (w - this.x0 - 6 - this.gap * Math.floor(this.o.beats / this.o.bar)) / this.o.beats); }
+    if (this.o.still) { this.x0 = (w < 520 ? 92 : 130) + (this.o.print?.time ? 24 : 0); this.gap = this.o.print ? 18 : 0; this.tail = this.o.print && this.o.beats % this.o.bar && this.o.notes.at(-1)?.d < .6 ? 20 : 0; this.px = Math.min(110, (w - this.x0 - 6 - this.tail - this.gap * Math.floor(this.o.beats / this.o.bar)) / this.o.beats); }
     this.draw();
   }
   at(beat, playing = true) { this.beat = beat; this.playing = playing; this.draw(); }
@@ -132,7 +132,7 @@ class SongRoll {
     const {notes: N, guide: G} = this.o; if (!this.both) return N.length ? N : G || [];
     return [...G.filter(g => !N.some(n => n.t < g.t + g.d - .01 && n.t + n.d > g.t + .01)).map(g => ({...g, grey: true})), ...N.map(n => ({...n, mine: true}))].sort((a, b) => a.t - b.t);
   }
-  under() { return this.o.spelled ? this.o.saws ? 124 : 56 : 0; }
+  under() { return this.o.spelled ? 56 + (this.o.saws ? this.o.sawH || 68 : 0) : 0; }
   label(n) { return number(n.m, this.o.home, this.o.scale); }
   draw() { if (!this.w) return; if (this.o.roller) this.drawBar(); if (this.o.sheet) this.drawSheet(); }
 
@@ -268,8 +268,8 @@ class SongRoll {
     c.fillStyle = S.faint; for (let i = 0; i < 5; i++) c.fillRect(0, y(i * 2) - .6, w, 1.2);
     if (!o.still) this.line(c, o.spelled ? h : this.hb, false);                                       // under the notes, and never through the words
     const signs = new Map(), said = {}; let inBar = -1; for (const n of [...N].sort((a, b) => a.t - b.t)) { const s = spell(n.m, key, high, n.bend), b = Math.floor(n.t / o.bar + 1e-6); if (b !== inBar) { inBar = b; for (const k in said) delete said[k]; } if ((said[s.step] ?? key.alt[s.l]) !== s.a) signs.set(n, s.a === 0 ? 'nat' : s.a > 0 ? 'sharp' : 'flat'); said[s.step] = s.a; }   // as in print: a sign lasts to the end of its bar
-    const rests = []; let t = 0;
-    if (N.length) { for (const n of [...N].sort((a, b) => a.t - b.t)) { if (n.t > t + .1) rests.push(...this.pieces(t, n.t - t)); t = Math.max(t, n.t + n.d); } if (o.beats > t + .1) rests.push(...this.pieces(t, o.beats - t)); }
+    const rests = [], hush = (t, d) => { if (!o.print) return this.pieces(t, d); const six = o.bar === 6, g = six ? 1 : 1 / (o.print.value || 1), h = six ? 3 - mod(t, 3) : 99; if (h < d - .01) return [...hush(t, h), ...hush(t + h, d - h)]; const k = g - mod(t, g); return k < g - .01 && k < d - .01 ? [...this.pieces(t, k), ...this.pieces(t + k, d - k)] : this.pieces(t, d); }; let t = 0;      // in print, a rest first fills up its beat, and in 6 never crosses the middle of the bar
+    if (N.length) { for (const n of [...N].sort((a, b) => a.t - b.t)) { if (n.t > t + .1) rests.push(...hush(t, n.t - t)); t = Math.max(t, n.t + n.d); } if (o.beats > t + .1) rests.push(...hush(t, o.beats - t)); }
     const pr = o.print, v = pr?.value || 1, groups = pr ? this.beams(N, v, pr.beam || 1) : [], held = new Map(); groups.forEach(G => { const up = G.reduce((a, n) => a + spell(n.m, key, high, n.bend).step, 0) / G.length < 4; G.forEach(n => held.set(n, up)); });      // print: {value, beam, time, marks}, for tunes that are free to print. value .5 = our beat is half a printed beat
     const cx = own ? 15 : 0, ox = o.spelled ? cx - sp * .59 : sp * .15;      // spelled: the head sits right under its beat
     /* old tunes: a note's name shrinks until it clears the names beside it. A very short note has no letter, and its name moves aside for a big one after it */
@@ -281,7 +281,7 @@ class SongRoll {
     for (const k of this.copies()) {
       const at = t => this.x(k * o.beats + t);
       for (let b = 0; b <= o.beats; b += o.bar) { const X = o.spelled && !own ? at(b) - this.px * .5 : at(b) - sp * (o.still && b === o.beats ? .2 : .9); c.fillStyle = S.ink; if (b === o.beats && o.last !== false) { c.fillRect(X - 3, y(8), 3.5, sp * 4); c.fillRect(X - 7, y(8), 1.4, sp * 4); c.beginPath(); c.arc(X - 12, y(3), 2, 0, 7); c.arc(X - 12, y(5), 2, 0, 7); c.fill(); } else if (b) c.fillRect(X, y(8), 1.4, sp * 4); }
-      for (const r of rests) { const X = at(r.t); if (X < -40 || X > w + 40) continue; const g = r.d * v >= 3.9 ? 'rest1' : r.d * v >= 2 ? 'rest2' : r.d * v >= 1 ? 'rest4' : r.d * v >= .5 ? 'rest8' : 'rest16'; put(g, X, r.d * v >= 3.9 ? 6 : 4, S.faint); if ([3, 1.5, .75].includes(r.d * v)) put('dot', X + sp * 1.7, 5, S.faint); }
+      for (const r of rests) { const X = at(r.t); if (X < -40 || X > w + 40) continue; const g = r.d * v >= 3.9 ? 'rest1' : r.d * v >= 2 ? 'rest2' : r.d * v >= 1 ? 'rest4' : r.d * v >= .5 ? 'rest8' : 'rest16'; put(g, X, r.d * v >= 3.9 ? 6 : 4, S.faint); if ([6, 3, 1.5, .75].includes(r.d * v)) put('dot', X + sp * 1.7, 5, S.faint); }
       let saw = -1e9; for (const n of N) {
         if (at(n.t + n.d) < -60 || at(n.t) > w + 60) continue;
         const s = spell(n.m, key, high, n.bend), abs = k * o.beats + n.t, on = this.beat >= abs - .02 && this.beat < abs + n.d - .04, col = on ? S.red : n.mine ? S.mineInk : n.grey ? S.faint : S.ink, P = this.pieces(n.t, n.d), up = held.get(n) ?? s.step < 4;
@@ -292,10 +292,11 @@ class SongRoll {
           if (signs.has(n) && !i) put(signs.get(n), X - sp * 1.25, s.step, col);
           put(head, X, s.step, col);
           if (len < 3.9 && !held.has(n)) { const sx = up ? X + hw - 1.3 : X, end = s.step + (up ? 7 : -7); c.fillStyle = col; c.fillRect(sx, Math.min(y(s.step), y(end)), 1.4, sp * 3.5); if (len < 1) put((len < .5 ? 'flag16' : 'flag8') + (up ? 'u' : 'd'), sx, end, col); }
-          if ([3, 1.5, .75, .375].includes(len)) put('dot', X + hw + sp * .4, s.step % 2 ? s.step : s.step + 1, col);
+          if ([6, 3, 1.5, .75, .375].includes(len)) put('dot', X + hw + sp * .4, s.step % 2 ? s.step : s.step + 1, col);
+          if (!i && n.on) { const dir = up ? 1 : -1, Y = y(s.step) + dir * sp; c.strokeStyle = col; c.lineWidth = 1.6; c.beginPath(); c.moveTo(X - sp * 2.6, Y + dir * sp * .7); c.quadraticCurveTo(X - sp, Y + dir * sp * .8, X + 3, Y); c.stroke(); }      // this note began on the line above
           if (i) { const X1 = at(P[i - 1].t) + ox + hw * .7, dir = up ? 1 : -1, Y = y(s.step) + dir * sp; c.strokeStyle = col; c.lineWidth = 1.6; c.beginPath(); c.moveTo(X1, Y); c.quadraticCurveTo((X1 + X) / 2, Y + dir * sp * .9, X + 3, Y); c.stroke(); }
         });
-        if (o.spelled) { const X = at(n.t) + cx; c.fillStyle = col; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; const f = fit.get(n) || {name: n.d < .9 ? 21 : 28, letter: n.d < .9 ? 15 : 18, off: 0}; c.font = `800 ${f.name}px ${S.font}`; c.fillText(sing(n.m, o.home, n.bend), X - f.off, h + 24); if (f.letter) { c.font = `700 ${f.letter}px ${S.text}`; c.fillText(s.name, X, h + 45); } if (o.saws && X - saw > 36) { if (n.grey) c.globalAlpha = .4; this.saw(c, X, h + 52, 68, n.m, on, n.mine); c.globalAlpha = 1; saw = X; } }
+        if (o.spelled) { const X = at(n.t) + cx; c.fillStyle = n.on && !on ? S.faint : col; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; const f = fit.get(n) || {name: n.d < .9 ? 21 : 28, letter: n.d < .9 ? 15 : 18, off: 0}; c.font = `800 ${f.name}px ${S.font}`; c.fillText(sing(n.m, o.home, n.bend), X - f.off, h + 24); if (f.letter) { c.font = `700 ${f.letter}px ${S.text}`; c.fillText(s.name, X, h + 45); } if (o.saws && X - saw > 36) { if (n.grey) c.globalAlpha = .4; this.saw(c, X, h + 52, this.o.sawH || 68, n.m, on, n.mine); c.globalAlpha = 1; saw = X; } }
         const mk = pr?.marks?.filter(m => m.t >= n.t - .01 && m.t < n.t + n.d - .01) || []; for (const m of mk) { const X = at(m.t) + ox + sp * (m.k !== 'hold' && !up && s.step < 5 ? -1.3 : .6), low = s.step < 2; c.fillStyle = S.ink; c.strokeStyle = S.ink;
           if (m.k === 'hold') { const Y = Math.min(y(10), y(s.step + (up ? 8.5 : 2.5))); c.lineWidth = 2; c.beginPath(); c.arc(X, Y, sp * .95, Math.PI, 0); c.stroke(); c.beginPath(); c.arc(X, Y - sp * .22, sp * .2, 0, 7); c.fill(); }
           else { c.font = `italic 700 ${sp * 1.7}px Georgia, "Times New Roman", serif`; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillText(m.k, X, low ? y(10.5) : y(-3.4)); } }
@@ -303,7 +304,8 @@ class SongRoll {
       }
     }
     if (pr) for (const k of this.copies()) for (const G of groups) this.beam(c, G, {sp, y, x: n => this.x(k * o.beats + n.t) + ox, up: held.get(G[0]), step: n => spell(n.m, key, high, n.bend).step, v, on: n => { const a = k * o.beats + n.t; return this.beat >= a - .02 && this.beat < a + n.d - .04; }});
-    if (o.still && o.last && o.beats % o.bar) { const X = this.x(o.beats) - sp * .9; c.fillStyle = S.ink; c.fillRect(X - 3, y(8), 3.5, sp * 4); c.fillRect(X - 7, y(8), 1.4, sp * 4); }
+    if (o.still && o.shut && !o.last && o.beats % o.bar) { c.fillStyle = S.ink; c.fillRect(this.x(o.beats) + this.tail - sp * .2, y(8), 1.4, sp * 4); }      // the bar ends with this line
+    if (o.still && o.last && o.beats % o.bar) { const X = this.x(o.beats) + this.tail - sp * (this.tail ? .3 : .9); c.fillStyle = S.ink; c.fillRect(X - 3, y(8), 3.5, sp * 4); c.fillRect(X - 7, y(8), 1.4, sp * 4); }
     if (!o.notes.length && o.sheetEmpty) { c.fillStyle = S.ink; c.textAlign = 'left'; c.textBaseline = 'middle'; c.font = `700 ${w < 520 ? 17 : 20}px ${S.text}`; c.fillText(o.sheetEmpty, this.x0 + 14, 18); }
     this.fade(c, this.hb, S.paper);
     /* one word per time round, riding along with the note it is about. A second one waits its turn behind the first. */
@@ -317,7 +319,7 @@ class SongRoll {
     /* the clef and the key stay put on the left */
     const n = Math.abs(key.n), cw = sp * (3.6 + n * 1.05) + 6; c.fillStyle = S.paper; c.fillRect(0, 0, cw, this.hb);
     const fade = c.createLinearGradient(cw, 0, cw + 14, 0); fade.addColorStop(0, S.paper); fade.addColorStop(1, 'rgba(233,236,236,0)'); c.fillStyle = fade; c.fillRect(cw, 0, 14, this.hb);
-    if (o.saws) { c.fillStyle = S.ink; c.font = `700 13px ${S.text}`; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; ['Bow', 'about', 'here'].forEach((s, i) => c.fillText(s, 5, h + 74 + i * 15)); }
+    if (o.saws) { c.fillStyle = S.ink; c.font = `700 13px ${S.text}`; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; ['Bow', 'about', 'here'].forEach((s, i) => c.fillText(s, 5, h + (this.o.sawH ? 62 + i * 14 : 74 + i * 15))); }
     c.fillStyle = S.faint; for (let i = 0; i < 5; i++) c.fillRect(0, y(i * 2) - .6, cw + 14, 1.2);
     if (pr?.time) { c.fillStyle = S.ink; c.font = `800 ${sp * 2.5}px ${S.font}`; c.textAlign = 'center'; c.textBaseline = 'middle'; pr.time.forEach((d, i) => c.fillText(d, cw + 7, y(i ? 1.8 : 5.8))); }
     put('clef', sp * .6, 2); if (high) { c.fillStyle = S.ink; c.font = `italic 700 ${sp * 1.5}px ${S.text}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('8', sp * 2, y(12.4)); } const spots = key.n > 0 ? [8, 5, 9, 6, 3, 7] : [4, 7, 3, 6, 2, 5]; for (let i = 0; i < n; i++) put(key.n > 0 ? 'sharp' : 'flat', sp * (3.5 + i * 1.05), spots[i]);

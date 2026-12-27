@@ -10,8 +10,8 @@
 <h1>Full pieces</h1>
 <p>Old tunes, so you get the real notes, the sheet and the sound.</p>
 <button id="allTunes" hidden>All tunes</button><div class="row picks" id="songs"></div>
-<h2 id="now"></h2><p id="by"></p><a class="plate" id="sawSmith" hidden>Play it in Saw Smith</a>
-<div class="row picks" id="parts"></div>
+<h2 id="now"></h2><p id="by"></p><a class="plate" id="sawSmith" hidden><span><span class="pcOnly">Play it in </span>Saw Smith</span></a>
+<button class="quiet" id="allParts" aria-controls="parts" hidden></button><div class="row picks" id="parts"></div>
 <div class="row picks" id="levels" role="group" aria-label="Level"></div>
 </div></header>
 
@@ -23,7 +23,7 @@
   <p id="tvOwn"></p>
   <div class="go">
    <div class="two" id="two"><button class="main" id="hear">Hear it</button><button class="main" id="try">Try it</button></div>
-   <div class="speeds" id="speeds2"><div id="speeds" role="group" aria-label="Speed"></div><button class="quiet" id="click" aria-pressed="true">Click</button></div>
+   <div class="speeds" id="speeds2"><div id="speeds" role="group" aria-label="Speed"></div><button class="quiet" id="click" aria-pressed="true">Click</button></div><button class="quiet phOnly" id="pace"></button>
    <label class="vol" id="vol"></label>
   </div>
  </div>

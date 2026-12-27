@@ -9,6 +9,7 @@ const BAR = 44;                                                    // how tall t
 const KEEP = FULL ? 'sawfull.v1' : 'sawsongs.v1';
 let kept = {}; try { kept = JSON.parse(localStorage.getItem(KEEP)) || {}; } catch {}
 kept = {notes: {}, home: {}, ...kept};
+const phone = () => innerWidth <= 760;                                                       // songs.css has the phone layout under the same width
 const save = () => { try { localStorage.setItem(KEEP, JSON.stringify(kept)); } catch {} };
 
 let song = SONGS.find(s => s.id === kept.song) || SONGS[0], part = song.parts.find(p => p.id === kept.part) || song.parts[0], piece = -1;
@@ -55,12 +56,12 @@ function show() {
   $('parts').hidden = song.parts.length < 2;
   $('parts').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.id === part.id));
   for (const id of ['tapBand', 'right', 'speeds2']) $(id).hidden = !!part.watch; $('stage').classList.toggle('nofilm', !!part.watch || !film()); $('piece').hidden = (!!part.tune && !FULL) || pieces() < 2; $('now').textContent = [song.name, song.game].filter(Boolean).join(': '); $('by').textContent = [song.goal ? 'The goal' : '', part.by || song.by, part.watch ? '' : `${Math.round(song.bpm)} ${FULL ? 'clicks' : 'beats'} a minute`].filter(Boolean).join(', '); $('pieceName').textContent = part.tune && !FULL ? '' : `${part.name}, ${piece < 0 ? `all ${long()}` : `bars ${at0() / song.bar + 1} to ${(at0() + size()) / song.bar}`}`;
-  $('beat').hidden = !!part.uneven; $('prev').disabled = piece < 0; $('next').disabled = piece >= pieces() - 1;
+  pickName(); $('beat').hidden = !!part.uneven; $('prev').disabled = piece < 0; $('next').disabled = piece >= pieces() - 1;
   $('undo').disabled = !(back[key()] || []).length; $('redo').disabled = !(fwd[key()] || []).length;
   $('wob').disabled = sel < 0; $('wob').setAttribute('aria-pressed', !!(N[sel] && (N[sel].v ?? N[sel].d >= 3)));
   $('padHead').textContent = sel < 0 ? 'Fine-tune your notes' : 'Change this note';
   $('levels').hidden = !!part.watch; $('levels').querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.l === level()); b.setAttribute('aria-pressed', b.dataset.l === level()); });
-  if (FULL) { Score.show({notes: shown(), beats: beatsOf(part), bar: song.bar, home: home(), print: {...part.print, marks: signs() ? part.print?.marks : []}}); lit(); extras(); } mineBox(); tvText(); sheetText(); scoreText(); buttons();
+  if (FULL) { Score.show({notes: shown(), beats: beatsOf(part), bar: song.bar, home: home(), print: {...part.print, marks: signs() ? part.print?.marks : []}}); lit(); extras(); } mineBox(); tvText(); sheetText(); scoreText(); buttons(); if (phone() && !mode) { const was = roll.ha + roll.hb; fitRoll(); if (roll.w && was !== tallNow()) roll.size(); }
 }
 function face() {                                   // the big number on the saw blade
   const n = live || (mode ? roll.now() : notes()[sel] || notes().find(n => n.t >= cursor) || null), p = mode && band.on ? band.pos() : 0;
@@ -92,11 +93,11 @@ let msg = ''; const say = t => { msg = t; $('say').textContent = t; mineBox(); }
 /* ---- playing ---- */
 async function play(as, stay) {
   if (mode) { const same = mode === as; stop(); if (same) return; }
-  SawLoop.hush(); sel = -1; mode = as; buttons(); if (stay) {} else if (FULL) bring(); else if (as === 'try') kept.open && !song.free ? SongSnip.inView($('roll'), $('mineBox')) : SongSnip.inView($('two'), $('roll')); if (as === 'taps' || as === 'mic') show();
+  SawLoop.hush(); sel = -1; mode = as; buttons(); if (stay) {} else if (FULL) bring(); else if (phone() && !(kept.open && !song.free)) backUp(); else if (as === 'try') kept.open && !song.free ? SongSnip.inView($('roll'), $('mineBox')) : SongSnip.inView($('two'), $('roll')); if (as === 'taps' || as === 'mic') show();
   try {
     band.clickOn = clickOn && as !== 'hear'; band.beatOn = drumsOn && !part.uneven; band.tuneOn = tuneOn || as === 'hear';
     if (as === 'mic') { await band.wake(); ear = new Ear(band.ctx); await ear.open(); frames = []; roll.o.trace = []; }
-    await band.start({bpm: song.bpm, rate: band.rate, bar: line(), beats: size(), notes: as === 'mic' ? [] : notes(), from: (as === 'hear' || as === 'try') && cursor < size() - .5 ? Math.floor(cursor / line()) * line() : 0, countIn: FULL && song.bar !== 3 ? 4 : song.bar});
+    await band.start({bpm: song.bpm, rate: band.rate, bar: line(), beats: size(), notes: as === 'mic' ? [] : notes(), from: (as === 'hear' || as === 'try') && cursor < size() - .5 ? Math.floor(cursor / line()) * line() : 0, countIn: FULL ? song.bar % 3 ? 4 : 3 : song.bar});
   } catch (e) { mode = ''; buttons(); say(as === 'mic' ? 'The mic is off. Allow it in your browser, then try again.' : 'Sound would not start. Tap the button again.'); return; }
   try { lock = await navigator.wakeLock?.request('screen'); } catch {}
   if (as === 'taps') say('Tap the numbers in time. It goes round until you stop.');
@@ -116,6 +117,7 @@ function stop() {
 function buttons() {
   const h = mode === 'video' || mode === 'hear', t = mode === 'try';
   $('hear').hidden = !filmReady() && !notes().length; $('try').hidden = !!part.watch; $('hear').textContent = h ? 'Stop' : !filmReady() && ears() ? 'Hear yours' : 'Hear it'; mineBox(); $('hear').classList.toggle('stop', h); $('try').textContent = t ? 'Stop' : 'Try it'; $('try').classList.toggle('stop', t); $('two').classList.toggle('one', $('hear').hidden || !!part.watch); if (FULL) $('litStop').hidden = !h && !t;
+  $('pace').hidden = !!part.watch;
   const r = mode === 'taps' || recVideo; $('rec').textContent = r ? 'Stop' : 'Record my taps'; $('rec').classList.toggle('on', r);
   $('mic').textContent = mode === 'mic' ? 'Stop' : 'Hum it in'; $('mic').classList.toggle('on', mode === 'mic');
 }
@@ -166,7 +168,7 @@ $('clear').onclick = () => { if (mode) stop(); sel = -1; cursor = 0; write(part.
 const hop = (from, to) => () => { if (mode) stop(); const k = key(), a = (from[k] ||= []); if (!a.length) return; (to[k] ||= []).push(kept.notes[k]); sel = -1; const was = a.pop(); if (was) kept.notes[k] = was; else delete kept.notes[k]; save(); show(); };
 $('undo').onclick = hop(back, fwd); $('redo').onclick = hop(fwd, back);
 $('hear').onclick = () => { if (mode === 'video') stop(); else if (filmReady()) { if (mode) stop(); loop.play(); } else play('hear'); };
-$('try').onclick = () => { play('try'); if (mode === 'try' && !FULL) $('roll').scrollIntoView?.({block: 'nearest', behavior: 'smooth'}); };                                                     // the song goes quiet, the bar rolls the same bars at the same speed
+$('try').onclick = () => { play('try'); if (mode === 'try' && !FULL && !phone()) $('roll').scrollIntoView?.({block: 'nearest', behavior: 'smooth'}); };                                                     // the song goes quiet, the bar rolls the same bars at the same speed
 new SawClick($('click'), $('vol'), c => { clickOn = c.on; band.clickVol = c.vol; band.clickOn = c.on && mode !== 'hear'; });
 $('beat').onclick = () => { drumsOn = !drumsOn; band.beatOn = drumsOn && !part.uneven; $('beat').setAttribute('aria-pressed', drumsOn); };
 $('tune').onclick = () => { tuneOn = !tuneOn; band.tuneOn = tuneOn || mode === 'hear'; $('tune').setAttribute('aria-pressed', tuneOn); };
@@ -178,7 +180,10 @@ $('lower').onclick = shift(-1); $('higher').onclick = shift(1);
 
 $('speeds').innerHTML = [[.5, 'Slow'], [.75, 'Middle'], [1, 'Full speed']].map(([r, t]) => `<button class="quiet" data-r="${r}" aria-pressed="${r === (kept.rate || .75)}">${t}</button>`).join('');
 band.rate = kept.rate || .75;
-$('speeds').onclick = e => { const b = e.target.closest('button'); if (!b) return; kept.rate = +b.dataset.r; save(); band.speed(kept.rate); loop.pace(kept.rate); scoreText(); $('speeds').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); };
+/* on a phone one button goes round the three speeds */
+const PACE = [[.5, 'Slow'], [.75, 'Middle'], [1, 'Full']], paceFace = () => { const t = PACE.find(p => p[0] === (kept.rate || .75))[1]; $('pace').innerHTML = `<small>Speed</small>${t}`; $('pace').setAttribute('aria-label', `Speed: ${t}. Tap to change`); };
+$('pace').onclick = () => { const i = PACE.findIndex(p => p[0] === (kept.rate || .75)); $('speeds').querySelector(`[data-r="${PACE[(i + 1) % 3][0]}"]`).click(); }; paceFace();
+$('speeds').onclick = e => { const b = e.target.closest('button'); if (!b) return; kept.rate = +b.dataset.r; save(); band.speed(kept.rate); loop.pace(kept.rate); scoreText(); $('speeds').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); paceFace(); };
 
 $('levels').innerHTML = LEVELS.map(([l, t, u]) => `<button data-l="${l}">${t}<small>${u}</small></button>`).join('');
 $('levels').onclick = e => { const b = e.target.closest('button'); if (b) toLevel(b.dataset.l); };
@@ -187,8 +192,11 @@ for (const id of ['pads', 'lens', 'rest', 'wob', 'del', 'undo', 'redo', 'clear',
 const tuneButton = s => `<button data-id="${s.id}" lang="${s.by === 'Rammstein' ? 'de' : 'en'}">${s.name}${s.goal ? '<small class="goal">The goal</small>' : ''}${s.game ? `<small>${s.game.replace(/ in (Pump It Up|DDR)/g, '')}</small>` : ''}</button>`;
 $('songs').innerHTML = FULL ? [...new Set(SONGS.map(s => s.group))].map(g => `<h3>${g}</h3>` + SONGS.filter(s => s.group === g).map(tuneButton).join('')).join('') : SONGS.map(tuneButton).join('');
 const listParts = () => { $('parts').innerHTML = song.parts.map(p => `<button data-id="${p.id}">${p.name}<small>${p.role ? p.role + (p.tune ? '' : ', ') : ''}${p.by ? p.by + ', ' : ''}${p.tune ? '' : p.start == null ? 'times coming' : (p.rough ? 'about ' : '') + (song.lag == null && !p.video ? 'album ' : '') + (p.stop == null ? 'from ' : '') + clock(p.start + (p.video ? 0 : song.lag || 0)) + (p.stop == null ? '' : ' to ' + clock(p.stop + (p.video ? 0 : song.lag || 0)))}</small></button>`).join(''); };
-const go = (s, p, i = -1) => { if (mode) stop(); if (s !== song || p !== part) { fewer = false; clip = 0; } song = s; song.bpm = p.bpm || s.bpm0; song.home = p.home; part = p; piece = i; sel = -1; cursor = 0; kept.song = s.id; kept.part = p.id; save(); listParts(); pads(); aim(); say(p.tune ? 'This one is filled in. Press Hear it and watch.' : notes().length ? '' : 'Want to see one filled in first? Tap Ode to Joy.'); msg = ''; show(); };
-$('songs').onclick = e => { const b = e.target.closest('button'); if (b) { linked = ''; if (FULL) fold(true); const s = SONGS.find(x => x.id === b.dataset.id); go(s, Levels.plan(s, level()).part); toLevel(level()); $('now').scrollIntoView?.({behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'start'}); } };
+/* on a phone the parts are one row, with All in front of it to open them all. A pick closes it again */
+const allParts = on => { const P = $('parts'), b = $('allParts'), n = song.parts.length; P.classList.toggle('all', on); b.hidden = true; b.hidden = !phone() || n < 2 || !(n > 2 || P.scrollWidth > P.clientWidth + 1); b.textContent = on ? 'One row' : `All ${n}`; b.setAttribute('aria-expanded', on); b.setAttribute('aria-label', on ? 'Back to one row' : `See all ${n} parts`); };
+const showPart = () => { allParts(false); const P = $('parts'), b = phone() && P.querySelector(`[data-id="${part.id}"]`); if (b) P.scrollLeft = b.offsetLeft - P.offsetLeft - (P.clientWidth - b.offsetWidth) / 2; };      // the swipe row shows the part you picked
+const go = (s, p, i = -1) => { if (mode) stop(); if (s !== song || p !== part) { fewer = false; clip = 0; } song = s; song.bpm = p.bpm || s.bpm0; song.home = p.home; part = p; piece = i; sel = -1; cursor = 0; kept.song = s.id; kept.part = p.id; save(); listParts(); showPart(); pads(); aim(); say(p.tune ? 'This one is filled in. Press Hear it and watch.' : notes().length ? '' : 'Want to see one filled in first? Tap Ode to Joy.'); msg = ''; show(); };
+$('songs').onclick = e => { const b = e.target.closest('button'); if (b) { linked = ''; fold(true); const s = SONGS.find(x => x.id === b.dataset.id); go(s, Levels.plan(s, level()).part); toLevel(level()); land(true); } };
 $('parts').onclick = e => { const b = e.target.closest('button'); if (b) { const p = song.parts.find(p => p.id === b.dataset.id); go(song, p, startOf(p)); } };
 $('prev').onclick = () => go(song, part, piece - 1); $('next').onclick = () => go(song, part, piece + 1);
 
@@ -254,32 +262,51 @@ if (PREVIEW) {
 function extras() {                                 // what to listen for, the second clip, the starting note, fewer notes
   const c = reel(), key = SongRoll.keyOf(home(), song.scale);
   $('tvOwn').textContent = film() ? `${c.hear} The video plays on its own. Hear it plays the notes below.` : 'No video of this on a saw yet.';
-  $('sawSmith').hidden = !window.SAW_SMITH; $('sawSmith').href = `../saw-smith/index.html#${song.link || song.id}`;
+  $('sawSmith').hidden = !window.SAW_SMITH || (window.NOT_IN_GAME || []).includes(song.id); $('sawSmith').href = `../saw-smith/index.html#${song.link || song.id}`;
   $('clips').hidden = !part.more; if (part.more) $('clips').innerHTML = [part, ...part.more].map((m, i) => `<button class="quiet" data-i="${i}" aria-pressed="${i === clip}">${m.tab}</button>`).join('');
   $('doIs').textContent = `do is ${SongRoll.spell(home(), key).name}`; $('lower').disabled = home() <= 60 || !fits(-1); $('higher').disabled = home() >= 84 || !fits(1);
   const same = N => JSON.stringify(N.map(n => [n.t, n.d, n.m])); $('fewer').setAttribute('aria-pressed', fewer); $('fewer').disabled = !fewer && same(Levels.make(all(), 'beginner', {bar: song.bar, bpm: song.bpm})) === same(all());
 }
-function fold(shut) { if (!FULL) return; $('songs').hidden = shut; $('allTunes').hidden = !shut; }
+/* on a phone the list of tunes is folded behind one button with the tune's name. On a wide screen only Full pieces folds */
+function fold(shut) { const p = phone(); if (!FULL && !p) shut = false; $('songs').hidden = shut; $('allTunes').hidden = !p && (!FULL || !shut); $('allTunes').setAttribute('aria-expanded', !shut); }
+function pickName() { const b = $('allTunes'); if (phone()) { b.innerHTML = `<span>${song.name}${song.game ? ` <small>${song.game.replace(/ in (Pump It Up|DDR)/g, '')}</small>` : ''}</span><i aria-hidden="true">▾</i>`; b.setAttribute('aria-label', `${song.name}. Tap to pick another`); } else if (b.firstElementChild) { b.textContent = 'All tunes'; b.removeAttribute('aria-label'); } }
+/* on a phone the other videos, the level and the maker's name go under the strip, so the first screen is: tune, parts, video, buttons, notes */
+function settle() { const p = phone(); if (p && $('levels').parentNode !== $('right')) { $('right').append($('levels'), $('by')); if ($('clips')) $('meter').after($('clips')); } else if (!p && $('levels').parentNode === $('right')) { $('parts').after($('levels')); $('now').after($('by')); if ($('clips')) $('loop').after($('clips')); } }
+const soft = () => matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth';
+const land = slow => { if (phone()) scrollTo({top: 0, behavior: slow ? soft() : 'auto'}); else $('now').scrollIntoView?.({block: 'start', behavior: slow ? soft() : 'auto'}); };
+/* the whole first screen again, if the notes are not all in view */
+const backUp = quick => { if (!$('songs').hidden || $('parts').classList.contains('all')) { fold(true); showPart(); fitRoll(); roll.size(); } const a = $('roll').getBoundingClientRect(); if (a.top < (FULL ? BAR : 0) || a.bottom > innerHeight + 1) scrollTo({top: 0, behavior: quick ? 'auto' : soft()}); };
 /* the strip, the note's name and the Notemometer share one screen: the strip gives up height first, then the small saws */
+const tallNow = () => [roll.o.barHeight, roll.o.sheetHeight].reduce((a, h) => a + (typeof h === 'function' ? h(roll.w, roll.o) : h), 0) + roll.under();
+/* on a phone the strip takes what is left under the video and the buttons. The note's name (or the green button) joins the first screen when there is room */
+let top0 = 0;
+function fitPhone() {
+  if ($('songs').hidden && !$('parts').classList.contains('all')) top0 = $('roll').getBoundingClientRect().top + (window.scrollY || 0) || top0; const H = Math.min(innerHeight, document.documentElement.clientHeight || innerHeight), room = H - (top0 || 390) - 6, tall = Math.max(200, Math.min(400, room - 44 >= 230 ? room - 44 : room));
+  roll.o.saws = tall >= 250; roll.o.sawH = tall >= 330 ? 68 : 44; const left = tall - 56 - (roll.o.saws ? roll.o.sawH : 0), sheet = Math.min(136, Math.round(left * .58)); roll.o.sheetHeight = sheet; roll.o.barHeight = Math.min(160, left - sheet);
+}
 function fitRoll() {
+  $('stage').classList.toggle('gauge', !!$('meter')?.classList.contains('nmOpen')); if (phone() && !$('stage').classList.contains('gauge')) { fitPhone(); return; }
+  roll.o.sawH = 0; if (!FULL) { roll.o.saws = SawStrip.saws; roll.o.sheetHeight = SawStrip.sheetHeight; roll.o.barHeight = SawStrip.barHeight; return; }
   const o = $('meter').classList.contains('nmOpen'), small = roll.w < 520, room = innerHeight - BAR - (small ? 50 : 66) - ($('meter').hidden ? 0 : o ? 222 : 60), most = small ? [160, 136] : [190, 170];
   roll.o.saws = room >= (small ? 330 : 370); const left = room - (roll.o.saws ? 124 : 56), sheet = Math.max(small ? 104 : 126, Math.min(most[1], Math.round(left * .55)));
   roll.o.sheetHeight = sheet; roll.o.barHeight = Math.max(84, Math.min(most[0], left - sheet));
 }
-const bring = quick => { fitRoll(); roll.size(); const a = $('roll').getBoundingClientRect(), z = ($('meter').hidden ? $('lit') : $('meter')).getBoundingClientRect(); if (quick || a.top < BAR || z.bottom > innerHeight) $('roll').scrollIntoView?.({block: 'start', behavior: quick || matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'}); };
+const bring = quick => { fitRoll(); roll.size(); if (phone() && !$('stage').classList.contains('gauge')) { backUp(quick); return; } const a = $('roll').getBoundingClientRect(), z = ($('meter').hidden ? $('lit') : $('meter')).getBoundingClientRect(); if (quick || a.top < BAR || z.bottom > innerHeight) $('roll').scrollIntoView?.({block: 'start', behavior: quick || matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'}); };
+$('allParts').onclick = () => allParts(!$('parts').classList.contains('all'));
+$('allTunes').onclick = () => { fold(!$('songs').hidden); if (!$('songs').hidden) $('songs').scrollIntoView?.({block: 'nearest'}); };
 if (FULL) {
   $('src').innerHTML = SONGS.map(s => `<p><b>${s.name}.</b> ${s.src}</p>`).join('') + '<p>Speeds are ours. The videos loop by themselves, on the players\' own channels. Nobody here has timed them by ear.</p>';
   Score.onLine = t => { if (mode) stop(); if (piece >= 0) go(song, part, -1); cursor = t; play('hear', true); };
-  $('litStop').onclick = () => stop(); $('allTunes').onclick = () => { fold(false); $('songs').scrollIntoView?.({block: 'nearest'}); };
+  $('litStop').onclick = () => stop(); 
   $('fewer').onclick = () => { if (mode) stop(); fewer = !fewer; sel = -1; show(); };
-  $('clips').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (mode) stop(); clip = +b.dataset.i; aim(); show(); };
-  const m = $('meter'); if (window.Notemo && !PREVIEW) { Notemo.slot(m); m.tv = () => $('roll'); m.called = () => key(); Notemo.playing = () => !!mode; new MutationObserver(() => { fitRoll(); show(); if (mode) bring(); }).observe(m, {attributes: true, attributeFilter: ['class']}); } else m.hidden = true;
-  addEventListener('resize', () => { fitRoll(); show(); }); fitRoll(); fold(!!kept.song);
+  $('clips').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (mode) stop(); clip = +b.dataset.i; aim(); show(); if (phone()) land(true); };
+  const m = $('meter'); if (window.Notemo && !PREVIEW) { Notemo.slot(m); m.tv = () => $('roll'); m.called = () => key(); Notemo.playing = () => !!mode; new MutationObserver(() => { fitRoll(); show(); if (mode) bring(); }).observe(m, {attributes: true, attributeFilter: ['class']}); } else { m.hidden = true; $('stage').classList.add('noGauge'); }
 }
+addEventListener('resize', () => { settle(); fold(phone() ? $('songs').hidden || !$('allTunes').firstElementChild : FULL && $('songs').hidden); if (!$('parts').classList.contains('all') || !phone()) showPart(); fitRoll(); show(); roll.size(); }); settle(); fold(phone() || !!kept.song); fitRoll();
 /* songs.html#sonne opens that song at its intro, #sonne/chorus at that part. On the Full pieces page a named part opens whole, with every sign, on Full, slowly, in its own key */
 let named = false;
 const fromHash = () => { const [id, bit] = location.hash.slice(1).split('/'), s = SONGS.find(x => x.id === id || x.link === id); if (s) { song = s; const p = s.parts.find(p => p.id === bit); named = !!p; part = p || s.parts[0]; } return !!s; };
-const toHash = () => { if (FULL) { fold(true); delete kept.home[song.id]; linked = named ? 'full' : ''; } go(song, part, FULL ? named ? -1 : startOf(part) : -1); if (FULL && named) $('speeds').querySelector('[data-r="0.5"]')?.click(); if (FULL && part.strip && named) bring(true); else $('now').scrollIntoView?.({block: 'start'}); };
-if (fromHash()) { if (FULL) { toHash(); addEventListener('load', toHash, {once: true}); } else { go(song, part); toLevel(level()); $('now').scrollIntoView?.({block: 'start'}); } } else { go(song, part); toLevel(level()); }
+const toHash = () => { if (FULL) { fold(true); delete kept.home[song.id]; linked = named ? 'full' : ''; } go(song, part, FULL ? named ? -1 : startOf(part) : -1); if (FULL && named) $('speeds').querySelector('[data-r="0.5"]')?.click(); if (FULL && part.strip && named) bring(true); else land(); };
+if (fromHash()) { if (FULL) { toHash(); addEventListener('load', toHash, {once: true}); } else { go(song, part); toLevel(level()); land(); } } else { go(song, part); toLevel(level()); }
 addEventListener('hashchange', () => { if (fromHash()) toHash(); });
 }

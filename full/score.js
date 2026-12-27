@@ -14,10 +14,10 @@ const Score = (() => {
     for (let t0 = 0; t0 < o.beats - .01; t0 += step) {
       const end = Math.min(o.beats, t0 + step), a = Math.floor(t0 / o.bar) + 1, z = Math.ceil(end / o.bar - .01), row = document.createElement('div'), b = document.createElement('button'), d = document.createElement('div');
       if (!lines.length && !o.notes.some(n => n.t < end - .01)) continue;                                  // nothing to play yet
-      row.className = 'scoreLine'; b.className = 'quiet'; b.textContent = '▶ ' + (step < o.bar ? `Bar ${a}, ${t0 % o.bar ? 'second' : 'first'} half` : z > a ? `Bars ${a} to ${z}` : `Bar ${a}`); b.setAttribute('aria-label', 'Play from ' + b.textContent.slice(2)); b.onclick = () => api.onLine?.(t0);
+      row.className = 'scoreLine'; b.className = 'quiet'; const long = step < o.bar ? `Bar ${a}, ${t0 % o.bar ? 'second' : 'first'} half` : z > a ? `Bars ${a} to ${z}` : `Bar ${a}`; b.textContent = '▶ ' + (w < 520 && step < o.bar ? `Bar ${a}${t0 % o.bar ? ', half 2' : ''}` : long); b.setAttribute('aria-label', 'Play from ' + long); b.onclick = () => api.onLine?.(t0);
       row.append(b, d); el.append(row);
-      const N = o.notes.filter(n => n.t < end - .01 && n.t + n.d > t0 + .01).map(n => { const s = Math.max(n.t, t0); return {...n, t: s - t0, d: Math.min(n.t + n.d, end) - s}; }), print = {...o.print, time: lines.length ? null : o.print?.time, marks: (o.print?.marks || []).filter(m => m.t >= t0 && m.t < end).map(m => ({...m, t: m.t - t0}))};
-      const R = new SongRoll(d, {still: true, roller: false, spelled: true, saws: false, words: false, last: end >= o.beats - .01, notes: N, home: o.home, octave: 0, beats: end - t0, bar: o.bar, print, sheetHeight: w < 520 ? 124 : 146}); R.at(-1, false);
+      const N = o.notes.filter(n => n.t < end - .01 && n.t + n.d > t0 + .01).map(n => { const s = Math.max(n.t, t0); return {...n, on: n.t < t0 - .01, t: s - t0, d: Math.min(n.t + n.d, end) - s}; }), print = {...o.print, time: lines.length ? null : o.print?.time, marks: (o.print?.marks || []).filter(m => m.t >= t0 && m.t < end).map(m => ({...m, t: m.t - t0}))};
+      const R = new SongRoll(d, {still: true, roller: false, spelled: true, saws: false, words: false, last: end >= o.beats - .01, shut: end % o.bar < .01, notes: N, home: o.home, octave: 0, beats: end - t0, bar: o.bar, print, sheetHeight: w < 520 ? 118 : 146}); R.at(-1, false);
       lines.push({R, t0, end, on: null});
     }
     was = null;

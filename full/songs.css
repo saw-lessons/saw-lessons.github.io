@@ -53,3 +53,38 @@ header h1{margin-bottom:14px}
  .g6{grid-template-columns:repeat(3,minmax(0,1fr))}.tools button{font-size:16px}
  .pads button{min-height:62px}
 }
+.phOnly{display:none!important}
+#site{max-width:670px;margin-bottom:10px}
+/* one phone screen, about 360 by 640: tune, parts, video, buttons, notes. The rest comes under it. songs.js gives the strip the room that is left */
+@media(max-width:760px){
+ .pcOnly{display:none}.phOnly{display:inline-flex!important}.phOnly[hidden]{display:none!important}
+ header.band{padding:4px 8px}header .in{display:flex;flex-wrap:wrap;gap:2px 4px}
+ header h1,header .in>p,header #now{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ #allTunes{order:1;flex:1 1 0;height:40px;min-height:40px;margin:0;padding:0 10px;flex-direction:row;justify-content:space-between;gap:8px;font:800 22px/1.1 var(--display);white-space:nowrap}
+ #allTunes span{overflow:hidden;text-overflow:ellipsis}#allTunes small{font:700 13px/1 var(--body)}#allTunes i{font:700 18px/1 var(--body);flex:none}
+ #allTunes[aria-expanded=true] i{transform:rotate(180deg)}
+ #sawSmith,#site{order:2;flex:0 0 auto}#sawSmith,#site .plate{height:40px;min-height:40px;padding:0 10px;font-size:14px;line-height:1.1}
+ #site{display:flex;gap:4px;margin:0}#site .plate{width:58px;padding:0 4px;font-size:13px}#site small{display:none}
+ header #songs{order:3;flex:1 0 100%;margin:0}#songs button{min-height:44px;font-size:17px;padding:3px 2px}
+ header .in::after{content:"";order:4;flex:0 0 100%;height:0}
+ #allParts{order:5;flex:0 0 52px;min-height:40px;padding:0 4px;font-size:15px;line-height:1.1}
+ header #parts{order:6;flex:1 1 0;display:flex;flex-wrap:nowrap;gap:4px;max-width:none;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}#parts::-webkit-scrollbar{display:none}
+ #parts button{flex:0 0 auto;height:40px;min-height:40px;padding:2px 12px;font-size:15px;line-height:1.1;white-space:nowrap}#parts small{font-size:12px}
+ header #parts.all{flex-wrap:wrap;overflow:visible}#parts.all button{flex:1 1 120px;white-space:normal;height:auto}
+ .stage .in,.stage.nofilm .in{display:flex;flex-wrap:wrap;gap:4px;padding:0 4px 8px}
+ .left,.right,.go,.two,.speeds,#loop{display:contents}#speeds{display:none}
+ .stage .in>*,#loop>*,.left>*,.right>*,.go>*,.two>*,.speeds>*{flex:0 0 100%;order:20}
+ .sawloop#loop .tv{order:1;flex-basis:calc(100% + 8px);height:auto;aspect-ratio:16/9;padding:0;margin:0 -4px}#clips{order:9;padding:0;margin:0;gap:4px}#clips button{min-height:36px;height:36px;padding:2px 6px;font-size:15px}
+ .two #hear,.two #try,.speeds~#pace,.go #pace,#loop .rep{flex:1 1 60px;width:auto;height:44px;min-height:44px;margin:0;padding:0 2px}
+ .two #hear{order:3}.two #try{order:4}#loop .rep{order:5;font:700 15px/1.1 var(--body)}.go #pace{order:6;font-size:15px;line-height:1.1}#pace small{font-size:12px}#loop .rep .rs{display:block;font-size:13px}
+ .go .main{font-size:23px;min-height:44px}
+ .right #roll{order:7;flex-basis:calc(100% + 8px);margin:0 -4px}
+ .right #addMine{order:8;width:100%;height:40px;min-height:40px;margin:0;padding:0 8px;font-size:17px}.right #mineBox{order:9;padding:0 4px}
+ .right .piece{order:10;padding:0;gap:4px;grid-template-columns:48px minmax(0,1fr) 48px}.piece button{min-height:40px;padding:0}.piece p{font-size:15px;line-height:1.2}
+ #loop .out{order:12;padding:4px;font-size:15px}
+ .right #levels{order:13;margin:0;max-width:none;gap:4px}#levels button{min-height:44px;padding:2px;font-size:16px;line-height:1.1}#levels small{font-size:12px}
+ .speeds #click{order:15;flex:1 1 80px;min-height:44px}.go .vol{order:16;flex:2 1 180px;margin:0;align-self:center}
+ .right #by{order:17;margin:4px;font-size:15px}.right #sheet{order:18}
+ .pads button{min-height:54px}
+ main .band:not(.stage){padding-block:10px}
+}
