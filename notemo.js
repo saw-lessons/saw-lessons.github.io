@@ -79,7 +79,7 @@ const dress = () => { if (document.getElementById('nm-css')) return; const s = m
 const build = () => { box = make('div', 'nm'); box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Notemometer');
   box.innerHTML = `<svg viewBox="0 0 92 210" aria-hidden="true">${TUBE}</svg><div class="nmWord"></div><div class="nmTries"></div><p class="nmCmp" role="status"></p><p class="nmTurn">Stand your phone up to see the video too.</p><p class="nmNote" hidden></p><div class="nmEnd"><p class="nmSmall"></p><button class="quiet">Mic off</button></div>`;
   const q = c => box.querySelector(c); word = q('.nmWord'); fill = q('.fill'); bulb = q('circle'); letter = q('text'); tries = q('.nmTries'); cmp = q('.nmCmp'); note = q('.nmNote'); q('.nmSmall').textContent = SAY; q('button').onclick = () => N.stop(); };
-const put = el => { S.where?.go && (S.where.go.hidden = false); S.where = el; el.go.hidden = true; el.append(box); };
+const put = el => { S.where?.go && (S.where.go.hidden = false); S.where?.classList.remove('nmOpen'); S.where = el; el.classList.add('nmOpen'); el.go.hidden = true; el.append(box); };
 /* what the ear hears, on the thermometer */
 const WORD = {low: 'Low', on: 'In tune', high: 'High', '': 'Play a note'};
 const face = r => { if (r.wait) return; const w = r.word, c = COL[w]; box.classList.toggle('off', !r.note); word.textContent = w === 'slide' ? r.up ? 'Sliding up' : 'Sliding down' : WORD[w]; word.style.color = w ? c : '#f1f3f4'; word.classList.toggle('sl', w === 'slide'); bulb.setAttribute('fill', c); fill.setAttribute('fill', c); letter.textContent = r.name || '';
@@ -109,8 +109,8 @@ const start = async el => {
   stream = got; ear = new SawEar(ctx.sampleRate); look = ctx.createAnalyser(); look.fftSize = ear.n; buf = new Float32Array(ear.n); ctx.createMediaStreamSource(stream).connect(look); stream.getAudioTracks()[0].onended = () => N.stop('The mic stopped. Tap to start it again.');
   S.on = true; lastHeard = performance.now() / 1000; tell(extra); face({word: ''}); draw(); clearInterval(timer); timer = setInterval(tick, 33); navigator.wakeLock?.request('screen').then(l => { if (S.on) lock = l; else l.release(); }).catch(() => {});
 };
-N.stop = why => { begun = null; stopMic(); S.on = false; const w = S.where; S.where = null; if (!w) return; box.remove(); w.go.hidden = false; w.why.textContent = why && typeof why === 'string' ? why : ''; w.why.hidden = !w.why.textContent; };
-N.slot = el => { if (el.go) return el; dress(); el.classList.add('nmSlot'); el.go = make('button', 'nmGo'); el.go.innerHTML = ICON + '<span>Notemometer</span>'; el.why = make('p', 'nmWhy'); el.why.hidden = true; el.why.style.cssText = 'margin:6px 0 0;font-weight:700;max-width:none'; el.append(el.go, el.why); el.go.onclick = () => { el.why.hidden = true; if (!box) build(); start(el); }; return el; };
+N.stop = why => { begun = null; stopMic(); S.on = false; const w = S.where; S.where = null; if (!w) return; box.remove(); w.classList.remove('nmOpen'); w.go.hidden = false; w.why.textContent = why && typeof why === 'string' ? why : ''; w.why.hidden = !w.why.textContent; };
+N.slot = el => { if (el.go) return el; dress(); el.classList.add('nmSlot'); el.go = make('button', 'nmGo'); el.go.innerHTML = ICON + '<span>Notemometer</span>'; el.why = make('p', 'nmWhy'); el.why.hidden = true; el.why.style.cssText = 'margin:6px 0 0;font-weight:700;max-width:none'; el.append(el.go, el.why); el.go.onclick = () => { el.why.hidden = true; if (!box) build(); start(el); N.show?.(el); }; return el; };
 N.at = (el, name) => { if (!S.on || !el?.go) return; if (S.where !== el) put(el); else if (S.name === name && S.tries.length) return; S.name = name; fresh(); };
 /* the page changed: if the open gauge can't be seen any more, the mic goes off */
 N.check = () => { if (S.where?.closest('[hidden]')) N.stop(); };

@@ -76,7 +76,7 @@ class SongSnip {
     band ||= new Band(); this.el = el; this.mode = ''; this.rate = .75; el.classList.add('songsnip');
     el.innerHTML = '<h3></h3><p class="snipsay"></p><div class="sniploop"></div><div class="sniptwo"><button class="main">Hear it</button><button class="main">Try it</button></div><div class="sniproll"></div><div class="snipsheet"></div><div class="snipkeys" role="group" aria-label="Speed"></div><label class="vol"></label>';
     const q = c => el.querySelector(c); [this.hearBtn, this.tryBtn] = q('.sniptwo').children; this.keys = q('.snipkeys');
-    this.keys.innerHTML = [[.5, 'Slow'], [.75, 'Middle'], [1, 'Full speed']].map(([r, t]) => `<button class="quiet" data-r="${r}">${t}</button>`).join('') + '<button class="quiet">Click</button>'; new SawClick(this.keys.children[3], q('.vol'), c => { band.clickVol = c.vol; if (this.mode === 'try') band.clickOn = c.on; });
+    this.keys.innerHTML = [[.5, 'Slow'], [.75, 'Middle'], [1, '<span>Full<span class="pcOnly"> speed</span></span>']].map(([r, t]) => `<button class="quiet" data-r="${r}">${t}</button>`).join('') + '<button class="quiet">Click</button>'; new SawClick(this.keys.children[3], q('.vol'), c => { band.clickVol = c.vol; if (this.mode === 'try') band.clickOn = c.on; });
     this.loop = new SawLoop(q('.sniploop'), {wait: true, keep: () => q('.sniproll'), speed: this.rate,
       onReady: () => { const s = this.song; if (this.loop.bad && !this.loose && s.film && this.video === s.video) { this.video = s.film; this.lag = s.filmLag ?? null; this.aim(); } this.show(); },
       onTick: s => { if (this.mode === 'video' && !this.loose) this.roll.at(s * this.song.bpm / 60); },

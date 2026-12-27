@@ -55,7 +55,7 @@ class SawLoop {
     const look = () => { if (!this.wait) this.wait = requestAnimationFrame(() => { this.wait = 0; this.follow(); }); }; addEventListener('scroll', look, {passive: true}); addEventListener('resize', look);
     if (this.o.buttons) {
       this.keys = document.createElement('div'); this.keys.className = 'keys';
-      this.keys.innerHTML = '<button class="main">Play</button>' + [[.5, 'Slow'], [.75, 'Middle'], [1, 'Full speed']].map(([r, t]) => `<button class="quiet" data-r="${r}">${t}</button>`).join('');
+      this.keys.innerHTML = '<button class="main">Play</button>' + [[.5, 'Slow'], [.75, 'Middle'], [1, '<span>Full<span class="pcOnly"> speed</span></span>']].map(([r, t]) => `<button class="quiet" data-r="${r}">${t}</button>`).join('');
       this.keys.onclick = e => { const b = e.target.closest('button'); if (!b) return; b.dataset.r ? this.pace(+b.dataset.r) : this.playing ? this.stop() : this.play(); };
       el.append(this.keys);
     }
