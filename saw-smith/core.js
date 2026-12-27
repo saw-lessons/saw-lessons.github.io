@@ -41,8 +41,27 @@ function keyOf(home) { const n = FIFTHS[mod(home, 12)], alt = [0, 0, 0, 0, 0, 0,
 const sign = (name, key) => bent(name) === key.alt[LET.indexOf(name[0])] ? '' : bent(name) > 0 ? 'sharp' : bent(name) < 0 ? 'flat' : 'nat';
 /* gives each note its line and its sign, as in print: a sign lasts to the end of its bar, and a natural takes it back */
 function write(notes, home, bar) { const key = keyOf(home); let at = -1, said = {}; for (const n of notes) { const b = Math.floor(n.t / bar + 1e-6); if (b !== at) { at = b; said = {}; } n.line = step(n.m, n.name); n.sign = bent(n.name) === (said[n.line] ?? key.alt[LET.indexOf(n.name[0])]) ? '' : bent(n.name) > 0 ? 'sharp' : bent(n.name) < 0 ? 'flat' : 'nat'; said[n.line] = bent(n.name); } return key; }
-/* how a note is written: [start in our beats, length in printed beats]. One that goes past a bar line, or has a length no single note has, is written as two or more, tied together */
-function pieces(n, bar, value) { const out = []; let t = n.t, left = n.d; while (left > .01) { let d = Math.min(left, (Math.floor(t / bar + 1e-6) + 1) * bar - t) * value; d = [4, 3, 2, 1.5, 1, .75, .5, .375, .25, .125].find(l => l <= d + .01) || d; out.push([t, d]); t += d / value; left -= d / value; } return out; }
+/* how a note is written: [start in our beats, length as drawn, in printed beats, true for a triplet]. One that goes past a bar line, or has a length no single note has, is written as two or more, tied together.
+   A triplet is three notes in the time of two, so it's drawn as the note half as long again, with a small 3 over the group (trios) */
+const LEN = [4, 3, 2, 1.5, 1, .75, .5, .375, .25, .125], THIRD = [4 / 3, 2 / 3, 1 / 3, 1 / 6, 1 / 12], third = x => THIRD.find(l => Math.abs(l - x) < l * .06), odd3 = x => { const k = Math.round(x * 24); return Math.abs(x * 24 - k) < .1 && k % 3 !== 0; };
+function pieces(n, bar, value) {
+  const out = [], put = (d, l, three) => { out.push(three ? [t, l, true] : [t, l]); t += d / value; left -= d / value; }; let t = n.t, left = n.d;
+  while (left * value > .03) {
+    const at = (t - Math.floor(t / bar + 1e-6) * bar) * value, d = Math.min(left, (Math.floor(t / bar + 1e-6) + 1) * bar - t) * value, next = Math.floor(at + 1.02) - at, l3 = third(d);
+    if (l3 && !LEN.some(l => Math.abs(l - d) < .004)) { put(d, l3 * 1.5, true); continue; }
+    if (odd3(at) && d > next + .02 && third(next)) { put(next, third(next) * 1.5, true); continue; }      // starts inside a triplet and goes on past the beat
+    if (odd3(d) && d > 1) { put(Math.floor(d + .01), LEN.find(l => l <= Math.floor(d + .01))); if (out.at(-1)[1] !== Math.floor(d + .01)) { const p = out.at(-1), more = Math.floor(d + .01) - p[1]; t -= more / value; left += more / value; } continue; }
+    if (d < 1 && Math.abs(d * 24 - Math.round(d * 24)) > .1) { put(d, LEN.reduce((a, b) => Math.abs(b - d) < Math.abs(a - d) ? b : a)); continue; }      // five or seven in a beat, or played loosely: the nearest note
+    const l = LEN.find(l => l <= d + .01); if (!l) { put(d, .125); continue; } put(l, l);
+  }
+  return out;
+}
+/* where the small 3s go: [from, to] in our beats, one for each group of three */
+function trios(notes, bar, value) {
+  const P = notes.flatMap(n => n.pieces.filter(p => p[2]).map(([t, l]) => [t, l / 1.5])), W = [];
+  for (const [t, l] of P) { const b = Math.floor(t / bar + 1e-6) * bar, at = (t - b) * value, r = at - Math.floor(at + .02), big = l > 1.1 ? 4 : l > .6 ? r > .3 && r < .4 || P.some(([u, k]) => k < .4 && u * value >= t * value - at % 1 - .02 && Math.floor((u - b) * value + .02) === Math.floor(at + .02)) ? 1 : 2 : l > .3 ? 1 : l > .15 ? .5 : .25, a = Math.floor(at / big + .02) * big; W.push([b + a / value, b + (a + big) / value]); }
+  W.sort((a, b) => (b[1] - b[0]) - (a[1] - a[0]) || a[0] - b[0]); const out = []; for (const w of W) if (!out.some(o => w[0] < o[1] - .01 && w[1] > o[0] + .01)) out.push(w); return out.sort((a, b) => a[0] - b[0]);
+}
 /* where any pitch is on the staff, also in between. Notes of the key sit right on their line or space. One that's raised or lowered is on the same line, so it's put a quarter step off, or the dot couldn't show the difference */
 function ladder(notes, home) {
   const key = keyOf(home), lo = Math.min(...notes.map(n => n.m)) - 16, hi = Math.max(...notes.map(n => n.m)) + 16, at = []; const letter = i => LET[i] + (key.alt[i] > 0 ? '♯' : key.alt[i] < 0 ? '♭' : '');
@@ -95,9 +114,10 @@ class Hold {
 /* by = 'saw', 'sing' or 'say'. Sing: any octave is right, because voices sit in different places, and the window is wider still. Say: only the moment counts, not the pitch */
 const WIDE = 1.2, SURE = .5, DEAD = .25;      // past half of a half step the next note is nearer, so that is only Close
 class Run {
-  constructor({notes, home, bpm, rate = 1, mode = 'wait', by = 'saw', own = by === 'sing', wary = false}) {
+  constructor({notes, home, bpm, rate = 1, mode = 'wait', by = 'saw', own = by === 'sing', wary = false, clock = null}) {
+    this.clock = clock;      // for music: gives the beat the music is at. Without it the run keeps its own time
     this.home = home; this.by = by; this.cents = this.own = 0; this.finding = own ? new Hold(.5, 1) : null; this.easy = []; this.tried = 0; this.wary = wary; const wide = by === 'sing' ? 1.6 : WIDE, part = by === 'sing' ? .75 : .6;
-    this.mode = mode; this.bps = bpm * rate / 60; this.ear = new Pitch(); this.end = notes.end; this.t = 0; this.streak = 0; this.best = 0; this.stuck = 0; this.quiet = 0; this.over = false; this.pos = mode === 'wait' ? -1.5 : -clamp(Math.round(4 * this.bps), 2, 4);
+    this.mode = mode; this.bps = this.pace = bpm * rate / 60;      /* pace stays, bps can change on the way in a song of your own */ this.ear = new Pitch(); this.end = notes.end; this.t = 0; this.streak = 0; this.best = 0; this.stuck = 0; this.quiet = 0; this.over = false; this.pos = mode === 'wait' ? -1.5 : -clamp(Math.round(4 * this.bps), 2, 4);
     const all = [...new Set(notes.map(n => n.s))], near = (s, way) => Math.min(...all.map(x => (x - s) * way).filter(x => x > 0), 99);
     this.notes = notes.map((n, i) => { const sec = n.d / this.bps; return {...n, i, m: home + n.s, up: Math.min(wide, near(n.s, 1) * part), down: Math.min(wide, near(n.s, -1) * part), heat: 0, need: mode === 'wait' ? clamp(sec * .6, .12, 1.2) : clamp(sec * .25, .1, .35), at: null, real: null, wait: 0, state: ''}; });
     /* the same note again straight away. One long note passes, because the mic can't tell bow strokes apart, but the page asks for one stroke each */
@@ -145,7 +165,7 @@ class Run {
         this.pos = Math.max(this.pos, n.t + n.d * Math.min(1, n.heat / n.need) * .98); }
       if (n) { early = n.t - this.pos > .3; on = !early && this.in(m, n); }
     } else {
-      this.pos += dt * this.bps; const late = .6 * this.bps, early = .45 * this.bps, at = this.pos - .12 * this.bps;      // the mic and the ear run about an eighth of a second behind
+      this.pos = this.clock ? Math.max(this.pos, this.clock(this.pos, dt)) : this.pos + dt * this.bps; const late = .6 * this.bps, early = .45 * this.bps, at = this.pos - .12 * this.bps;      // the mic and the ear run about an eighth of a second behind
       if (m != null) { let x = null; for (const y of this.notes) if (!y.state && at > y.t - early && at < y.t + y.d + late && this.in(m, y) && (!x || Math.abs(this.near(m, y) - y.m) < Math.abs(this.near(m, x) - x.m) - .01)) x = y; if (x) { on = true; n = x; heat(x); } }
       for (const x of this.notes) if (!x.state && at >= x.t + x.d + late) done.push(this.finish(x, 'miss'));
       /* still holding a note that already counted is right too, until its bar has gone by */
@@ -178,13 +198,13 @@ class Run {
     return {all: N.length, hit: hit.length, dead: hit.filter(n => n.dead).length, solid: hit.filter(n => n.how !== 'close').length, best: this.best, off, hard: keep(worst(Object.values(by))), pair: keep(worst(Object.values(two)))};
   }
 }
-/* how hard a part is on a saw at full speed, 1 to 10. Three things: how quickly the hand has to move (half steps a second, with the hardest fifth left out; the same note again counts as 1.8, because a saw rings on and has to be stopped), how many notes come in the busiest three seconds, and how wide it is. Ode to Joy, line 1, is a 1 */
+/* how hard a part is on a saw at full speed, 1 to 10. Three things: how quickly the hand has to move (half steps a second, with the hardest fifth left out; the same note again counts as 1.8, because a saw rings on and has to be stopped), how many notes come in the busiest three seconds, and how wide it is. The first 8 notes of the Canon are a 1 */
 function teeth(notes, bpm) {
   const beat = 60 / bpm, move = [], S = notes.map(n => n.s); let busy = 0;
   notes.forEach((n, i) => { const b = notes[i + 1]; if (b && b.t > n.t) move.push((Math.abs(b.s - n.s) || 1.8) / Math.max(.08, (b.t - n.t) * beat)); busy = Math.max(busy, notes.filter(x => x.t >= n.t && (x.t - n.t) * beat < 3).length / 3); });
   move.sort((a, b) => a - b); const quick = move.length ? move[Math.floor((move.length - 1) * .8)] : 0, wide = Math.max(...S) - Math.min(...S);
   return clamp(Math.round(.85 * (1 + 2.2 * Math.log2(Math.max(1, quick / 3)) + 1.2 * Math.log2(Math.max(1, busy / 1.6)) + .12 * Math.max(0, wide - 7))), 1, 10);
 }
-const C = {read, homeOf, teeth, pick, spell, moved, tonicOf, loud, both, step, keyOf, sign, write, pieces, ladder, fit, Pitch, Hold, Run, name: m => NAMES[mod(Math.round(m), 12)], sing: s => SING[mod(s, 12)], clamp};
+const C = {read, homeOf, teeth, pick, spell, moved, tonicOf, loud, both, step, keyOf, sign, write, pieces, trios, ladder, fit, Pitch, Hold, Run, name: m => NAMES[mod(Math.round(m), 12)], sing: s => SING[mod(s, 12)], clamp};
 if (typeof window !== 'undefined') window.SmithCore = C; if (typeof module !== 'undefined') module.exports = C;
 })();

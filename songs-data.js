@@ -45,6 +45,10 @@ window.SONGS = [
     {id: 'higher', name: 'Same shape, higher', bars: 4, tune: '3 2:.5 3:.5 1 3 2:.5 3:.5 1 3 2:.5 3:.5 1 3 2:.5 3:.5 1'},
     {id: 'big', name: 'The big one', bars: 4, tune: '6 6:.5 6:.5 5:.5 4:.5 3 3:.5 3:.5 2:.5 1:.5 2 2:.5 2:.5 3:.5 2:.5 L6 L6:.5 L6:.5 L6'},
     {id: 'metal', name: 'Metal version', by: 'August Burns Red', video: 'lanzeMEEgYM', start: 0, stop: 168, watch: true}]},
+  {id: 'three-ships', name: 'I Saw Three Ships', by: 'Old English carol', free: true, bpm: 210, bar: 6, key: 'D', parts: [
+    {id: 'start', name: 'I saw three ships', bars: 3, bpm: 120, role: 'Easy start', print: {value: .5, beam: 3}, tune: 'r:5 L5 1:2 1 2:2 3 5:2 3 2:2 r'},
+    {id: 'morning', name: 'The end: in the morning', bars: 3, bpm: 160, print: {value: .5, beam: 3}, tune: 'r:5 4 3:2 1 1 2 3 2:3 1:2 r'},
+    {id: 'whole', name: 'The whole tune', bars: 9, print: {value: .5, beam: 3}, tune: 'r:5 L5 1:2 1 2:2 3 5:2 3 2:2 4 3:2 1 1:2 3 2:2 L7 L5:2 L5 1:2 1 2:2 3 5:2 3 2:2 4 3:2 1 1 2 3 2:3 1:2 r'}]},
   {id: 'jingle-bell-rock', name: 'Jingle Bell Rock', by: 'Bobby Helms', bpm: 120, key: 'D', video: 'Gqwk7uR1BI8', easy: 'middle', parts: [
     {id: 'intro', name: 'Intro', start: 0, stop: 8, look: 'the electric guitar, before any singing. Guitar takes this one', role: 'Backing part', rough: true},
     {id: 'verse', name: 'Verse', start: 6, stop: 24, look: 'the tune everybody knows. The voice comes in just before 0:08', role: 'Singing part', rough: true},
@@ -136,6 +140,12 @@ window.SONGS = [
     {id: 'intro', name: 'Intro', start: 0, stop: 15, look: 'the keyboard'},
     {id: 'guitar', name: 'Intro guitar', start: 17, stop: 31, look: 'the guitar everyone knows'},
     {id: 'chorus', name: 'Chorus', start: 92, stop: 123, look: 'the sung chorus', role: 'Singing part'}]},
+  {id: 'o-canada', name: 'O Canada', by: 'Calixa Lavallée, 1880', free: true, bpm: 76, key: 'D', parts: [
+    {id: 'start', name: 'O Canada, the opening', bars: 4, bpm: 56, role: 'Easy start', tune: '3:2 5:1.5 5:.5 1:3 2 3 4 5 6 2:3 r'},
+    {id: 'big', name: 'The big ending', bars: 12, tune: '3:2 5:1.5 5:.5 1:2 r:2 4:2 6:1.5 6:.5 2:2 r:2 5:2 #5:1.5 #5:.5 6 4 3 2 1:2 2:2 3:3 r 5:2 8:1.5 8:.5 6 4 3 2 5:2 L7:2 1:3 r'},
+    {id: 'whole', name: 'The whole anthem', bars: 28, tune: '3:2 5:1.5 5:.5 1:3 2 3 4 5 6 2:3 r 3:2 #4:1.5 #4:.5 5:3 6 7 7 6 6 5:3 2:.75 3:.25 4:1.5 3:.5 2 3:.75 4:.25 5:1.5 4:.5 3 4:.75 5:.25 6 5 4 3 2:3 2:.75 3:.25 4:1.5 3:.5 2 3:.75 4:.25 5:1.5 4:.5 3 3 2 5 5:.5 #4:.5 3:.5 #4:.5 5:2 r:2 3:2 5:1.5 5:.5 1:2 r:2 4:2 6:1.5 6:.5 2:2 r:2 5:2 #5:1.5 #5:.5 6 4 3 2 1:2 2:2 3:3 r 5:2 8:1.5 8:.5 6 4 3 2 5:2 L7:2 1:3 r'},
+    {id: 'hughes', name: 'Follow along', by: 'Jonathan Hughes', video: '_pDstN_1tWE', start: 0, stop: 102, watch: true},
+    {id: 'doucet', name: 'Follow along', by: 'Olivier Doucet', video: 'rWegNfbAUFU', start: 0, stop: 91, watch: true}]},
   {id: 'ode', name: 'Ode to Joy', by: 'Beethoven', free: true, bpm: 96, key: 'D', parts: [
     {id: 'line1', name: 'First line', bars: 4, tune: '3 3 4 5 5 4 3 2 1 1 2 3 3:1.5 2:.5 2:2~'}]}
 ];

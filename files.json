@@ -75,6 +75,7 @@
   "saw-smith/core.js",
   "saw-smith/draw.js",
   "saw-smith/game.js",
+  "saw-smith/own.js",
   "saw-smith/index.html",
   "saw-smith/signs.js",
   "saw-smith/sound.js",

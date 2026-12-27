@@ -49,7 +49,7 @@ const printOf = L => ({...part.print, time: null, marks: signs() ? (part.print?.
 /* ---- drawing ---- */
 function show() {
   const N = notes(), L = size();
-  roll.set({notes: N, octave: FULL ? 0 : undefined, print: FULL ? printOf(L) : undefined, mine: ears(), guide: mode === 'mic' ? null : SongRoll.guide(home(), song.scale, L), home: home(), scale: song.scale, beats: L, bar: line()}); band.notes = N; band.beats = L; roll.select(sel);
+  roll.set({notes: N, octave: FULL ? 0 : undefined, print: FULL ? printOf(L) : part.print, mine: ears(), guide: mode === 'mic' ? null : SongRoll.guide(home(), song.scale, L), home: home(), scale: song.scale, beats: L, bar: line()}); band.notes = N; band.beats = L; roll.select(sel);
   if (!mode) roll.at(cursor, false);
   face();
   $('songs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.id === song.id));
@@ -261,7 +261,7 @@ if (PREVIEW) {
 /* ---- only on the Full pieces page ---- */
 function extras() {                                 // what to listen for, the second clip, the starting note, fewer notes
   const c = reel(), key = SongRoll.keyOf(home(), song.scale);
-  $('tvOwn').textContent = film() ? `${c.hear} The video plays on its own. Hear it plays the notes below.` : 'No video of this on a saw yet.';
+  $('tvOwn').textContent = film() ? `${c.hear} The video plays on its own. Hear it plays the notes below.` : 'No video of this on a saw yet.'; if (song.also) { const a = document.createElement('a'); a.href = song.also.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = song.also.text; $('tvOwn').append(' More: ', a, `. ${song.also.say}`); }
   $('sawSmith').hidden = !window.SAW_SMITH || (window.NOT_IN_GAME || []).includes(song.id); $('sawSmith').href = `../saw-smith/index.html#${song.link || song.id}`;
   $('clips').hidden = !part.more; if (part.more) $('clips').innerHTML = [part, ...part.more].map((m, i) => `<button class="quiet" data-i="${i}" aria-pressed="${i === clip}">${m.tab}</button>`).join('');
   $('doIs').textContent = `do is ${SongRoll.spell(home(), key).name}`; $('lower').disabled = home() <= 60 || !fits(-1); $('higher').disabled = home() >= 84 || !fits(1);

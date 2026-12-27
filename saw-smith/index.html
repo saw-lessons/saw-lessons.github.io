@@ -44,6 +44,11 @@ p{margin:0}
 .cats button{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always;min-height:74px;padding:6px;font:800 32px/1 var(--display);text-align:center;align-items:center}.cats button:not([aria-pressed=true]){background:var(--iron-3);color:var(--soft);box-shadow:inset 0 -3px #23282c}.cats small{font-family:var(--body);font-weight:500;font-size:16px;margin-top:4px}
 .list .row{display:flex;align-items:center;gap:10px;width:100%}.list .row>span:first-child{flex:1}
 .teeth10{flex:none;display:block;width:88px;height:17px}.on .teeth10 path{fill:#c9a867}.on .teeth10 .t{fill:#a52a12}
+/* a song of your own */
+.drop{position:relative;width:100%;min-height:110px;gap:6px;padding:14px}.drop b{font:800 32px/1 var(--display)}.drop span{font-weight:500;font-size:16px;line-height:1.25}.drop.over,.drop:focus-within{outline:4px solid var(--hot)}
+input[type=text]{width:100%;min-height:48px;padding:8px 12px;border:0;border-radius:4px;background:var(--text);color:var(--ink);font:600 19px var(--body)}
+.which button{align-items:flex-start;text-align:left;padding:9px 14px}.which small{font-size:16px}.which b{font-size:16px;color:inherit}.pickOne.which{display:flex;flex-flow:row wrap;gap:6px}.which button{flex:1 1 40%;min-width:0;overflow-wrap:anywhere}.which button.full{flex-basis:100%}#moreParts{width:100%;margin-top:6px}.drop.small{min-height:42px;padding:6px}.drop.small b{font:600 17px var(--body)}.drop.small span{display:none}.fold summary{min-height:40px;display:flex;align-items:center;cursor:pointer;font-weight:600;text-decoration:underline;text-underline-offset:3px}.fold p{margin:0 0 4px}.ownRow{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}.ownRow button{font-size:16px;padding:6px}
+.pad2{flex:1;min-height:240px;width:100%;gap:10px}.pad2 b{font:800 clamp(40px,12vw,72px)/1 var(--display)}.pad2 span{font-size:20px}
 .rate{display:flex;align-items:center;gap:10px;font-size:16px;color:var(--soft)}
 .foot{margin-top:auto;position:sticky;bottom:0;padding:8px 0;margin-bottom:-8px;background:var(--iron)}
 /* one phone screen, 360 by 640 with the site's bar on top, holds it all */
@@ -53,13 +58,14 @@ p{margin:0}
 #tune .lines{display:flex;flex-wrap:wrap}#tune .lines button{flex:1 1 auto;padding:4px 10px;font-size:15px;white-space:nowrap}
 #tune .lines.swipe{flex-wrap:nowrap;overflow-x:auto;margin:0 -14px;padding:0 14px;scrollbar-width:none;overscroll-behavior-x:contain}#tune .lines.swipe::-webkit-scrollbar{display:none}#tune .lines.swipe button{flex:none}
 .line{display:flex;align-items:center;gap:8px}.line .lab{flex:0 0 46px;margin:0;font-size:15px}.line .pickOne{flex:1}
-#tune .how{grid-template-columns:1fr 1fr}#tune .how button{font-size:18px;align-items:center;text-align:center}#howNote{margin-top:4px;text-align:center}
+#phonesRow[hidden]{display:none}.line.wide .lab{flex:0 0 auto}#tune .ownRow button{min-height:42px;padding:4px}#tune .how{grid-template-columns:1fr 1fr}#tune .how button{font-size:18px;align-items:center;text-align:center}#howNote{margin-top:4px;text-align:center}
 #tune .fine,#tune .warn{font-size:15px;line-height:1.25}#tune .warn{padding:6px 10px}#startRow p{font-size:16px}#startRow button{min-height:42px;padding:4px 12px}
 #tune.stuck :is(#also,#quick,#tooWide,#howNote,#startRow){display:none}#tune .foot{padding:8px 0;margin-top:auto;margin-bottom:0}#tune .foot button{min-height:56px;padding:6px}#listen{font-size:16px}
 #tunes .pad{gap:8px;padding:8px 14px}#tunes .head h2{font-size:26px}#tunes .cats{margin:0 -14px}#tunes .cats button{min-height:58px;font-size:27px;padding:4px}#tunes .cats small{font-size:15px;margin-top:2px}
 #tunes .list{grid-template-columns:1fr 1fr;gap:6px}#tunes .list button{min-height:62px;padding:6px 8px;font-size:15.5px;line-height:1.1;justify-content:space-between;gap:3px;align-items:stretch}
 .list .top{display:block}.list .top small{display:block;font-size:14px;line-height:1.15;margin-top:1px}.list .many{flex-direction:row;align-items:center;justify-content:space-between;font-size:14px}.list .teeth10{width:78px;height:15px}
 #saw .pad{gap:8px;padding:10px 16px}#saw .main{min-height:58px}#sawPic{min-height:110px}
+#add .pad{gap:9px;padding:8px 14px 0}#add .head h2{font-size:26px}#add .drop{min-height:92px;padding:10px}#add .drop.small{min-height:42px;padding:6px}#add .got{font-size:16px;min-height:30px;padding:0}#add .which button{min-height:46px;padding:5px 12px}#add .foot{padding:8px 0;margin-bottom:0}
 #end .pad{gap:9px;padding:10px 14px}.last{display:grid;grid-template-columns:.8fr .95fr 1.15fr;gap:8px;margin-top:auto}.last button{min-height:58px;padding:6px;font-size:16px}.last .main{font-size:32px}
 /* playing */
 #play{overflow:hidden}
@@ -100,7 +106,32 @@ p{margin:0}
  <div class="pad">
   <div class="head"><h2>Pick a tune</h2></div>
   <div class="cats" id="cats" role="group" aria-label="Kinds of songs. Swipe sideways"></div>
+  <div id="addRow" hidden><button class="main" id="addOne" style="width:100%">Add a song</button><p class="fine" id="noSongs" style="margin-top:8px">Bring the music and its notes, and play any song you like.</p></div>
   <div class="list" id="list"></div>
+ </div>
+</section>
+
+<section class="scr" id="add" hidden>
+ <div class="pad" style="flex:1">
+  <div class="head"><h2>Add a song</h2><button class="quiet" id="addBack">Back</button></div>
+  <label class="drop plate" id="drop"><b id="dropBig">Pick your files</b><span>The music (.mp3, .ogg) and the notes (.mid, .musicxml). One at a time or both at once.</span><input type="file" id="files" multiple class="sr"></label>
+  <p class="warn" id="addNo" role="alert" hidden></p>
+  <div class="got"><b aria-hidden="true" id="okMusic">–</b><span id="gotMusic">No music yet. You can play without it.</span></div>
+  <div class="got"><b aria-hidden="true" id="okNotes">–</b><span id="gotNotes">No notes yet.</span></div>
+  <details class="fold" id="whatNotes"><summary>What’s a notes file?</summary><p class="fine">It tells the game which note to play, and when. It’s called a MIDI file, its name ends in .mid, and programs that make sheet music can save one.</p><p class="fine">Not followed: jumps back (D.C., D.S., Coda) and some first and second endings. If the beats in a bar change, bar lines can be off.</p></details>
+  <div id="whichRow" hidden><p class="lab" id="l5">Which one is the tune? Tap one to hear it.</p><div class="pickOne which" id="which" role="group" aria-labelledby="l5"></div><button class="quiet" id="moreParts" aria-expanded="false" hidden></button></div>
+  <div id="titleRow" hidden><label class="lab" for="title">Name</label><input type="text" id="title" maxlength="60" autocomplete="off"></div>
+  <p class="fine">Your files stay on this device. Nothing is sent.</p>
+  <div class="foot"><button class="main" id="addDone" style="width:100%" disabled>Add it</button></div>
+ </div>
+</section>
+
+<section class="scr" id="tap" hidden>
+ <div class="pad" style="flex:1">
+  <div class="head"><h2>Line it up</h2><button class="quiet" id="tapSkip">Skip</button></div>
+  <p id="tapSay" role="status"></p>
+  <button id="tapPad" class="pad2"><b id="tapBig">Start the music</b><span id="tapSmall"></span></button>
+  <div class="two" id="tapEnd" hidden><button class="quiet" id="tapAgain">Tap it again</button><button class="main" id="tapHear">Hear it</button></div>
  </div>
 </section>
 
@@ -114,9 +145,12 @@ p{margin:0}
   <div class="line"><p class="lab" id="l2">Speed</p><div class="pickOne speeds" id="speeds" role="group" aria-label="Song speed"><button data-v="0.25">Slowest</button><button data-v="0.5">Slow</button><button data-v="0.75">Middle</button><button data-v="1">Full</button></div></div>
   <div class="line"><p class="lab" id="l4">Scroll</p><div class="pickOne speeds" id="zooms" role="group" aria-label="Scroll speed"><button data-v="1">1x</button><button data-v="1.5">1.5x</button><button data-v="2">2x</button><button data-v="3">3x</button></div></div>
   <p class="fine" id="also" hidden>Full pieces writes the F in this tune as E sharp. Same sound.</p>
+  <p class="fine" id="threes" hidden>A small 3 on a group means three notes in the time of two.</p>
   <p class="fine" id="quick" hidden></p>
   <p class="warn" id="tooWide" hidden></p>
   <div class="head" id="startRow"><p style="flex:1" id="starts"></p><button class="quiet" id="down">Lower</button><button class="quiet" id="up">Higher</button></div>
+  <div class="line wide" id="phonesRow" hidden><p class="lab" id="l6">Headphones on?</p><div class="pickOne two" id="phones" role="group" aria-labelledby="l6"><button data-v="yes">Yes</button><button data-v="no">No, out loud</button></div></div>
+  <div class="ownRow" id="ownRow" hidden><button class="quiet" id="lineIt">Line it up</button><button class="quiet" id="saveChart">Save the chart</button><button class="quiet" id="dropSong">Remove</button></div>
   <p class="warn" id="trouble" role="alert" hidden></p>
   <div class="two foot"><button id="listen">Watch and hear it</button><button class="main" id="start">Play</button></div>
  </div>
@@ -126,7 +160,7 @@ p{margin:0}
  <div class="bar"><button class="quiet" id="stop">Stop</button><button class="quiet" id="retune">Retune</button><div class="track"><i id="far"></i></div><output id="tally"></output></div>
  <div class="hear" id="hear" hidden><svg viewBox="0 0 20 28" aria-hidden="true"><path fill="currentColor" d="M10 1a5 5 0 0 0-5 5v7a5 5 0 0 0 10 0V6a5 5 0 0 0-5-5ZM1 12v1a9 9 0 0 0 8 8.9V25H5v2h10v-2h-4v-3.100A9 9 0 0 0 19 13v-1h-2v1a7 7 0 0 1-14 0v-1Z"/></svg><span class="lv"><i id="hearBar"></i></span><b id="hearSay"></b></div>
  <p class="sr" id="said" role="status"></p><canvas id="stage" role="img" aria-label="Notes sliding toward the line"></canvas>
- <div class="keys"><button id="ping">Hear the note</button><button class="quiet" id="skip">Skip it</button><button class="quiet" id="beat">Beat on</button><button class="quiet" id="zoom">Scroll 1x</button></div>
+ <div class="keys"><button id="ping">Hear the note</button><button class="quiet" id="skip">Skip it</button><button class="quiet" id="sooner" hidden>Notes sooner</button><button class="quiet" id="later" hidden>Notes later</button><button class="quiet" id="beat">Beat on</button><button class="quiet" id="zoom">Scroll 1x</button></div>
 </section>
 
 <section class="scr" id="end" hidden>
@@ -137,6 +171,7 @@ p{margin:0}
 <script src="../notemo.js"></script>
 <script src="tunes.js"></script>
 <script src="core.js"></script>
+<script src="own.js"></script>
 <script src="sound.js"></script>
 <script src="stand-art.js"></script>
 <script src="stand.js"></script>
