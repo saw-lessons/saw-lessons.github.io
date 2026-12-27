@@ -33,9 +33,10 @@ window.SONGS = [
     {id: 'intro', name: 'Intro', start: 0, stop: 12, look: 'before the voice'},
     {id: 'verse', name: 'First verse', start: 12, stop: 52, look: 'the voice', role: 'Singing part'},
     {id: 'metal', name: 'Metal version', by: 'Leo Moracchioli', video: 'QWIaAbh4bLk', start: 0, stop: 159, watch: true}]},
-  {id: 'mr-grinch', name: 'Mr. Grinch', by: 'Thurl Ravenscroft', bpm: 103, key: 'Gm', video: 'c73TDM_YAyA',
-    score: {at: '38235231/scores/5354106', by: 'Unregistered_user', key: 'D minor', bars: {start: 1}}, parts: [
-    {id: 'start', name: 'The start', start: 0, look: 'the original'},
+  /* the 1966 record. Its id has -record so that notes tapped to the TV soundtrack, which was here before, stay saved under the old id and don't play against this one */
+  {id: 'mr-grinch-record', name: 'Mr. Grinch', by: 'Thurl Ravenscroft', bpm: 103, key: 'Gm', video: 'cGSneujgGT8',
+    score: {at: '38235231/scores/5354106', by: 'Unregistered_user', key: 'D minor'}, parts: [
+    {id: 'start', name: 'The start', start: 4, stop: 32, look: 'the original, the first verse'},
     {id: 'metal', name: 'Dark and bluesy', by: 'Small Town Titans', video: '-cUz-zAATNI', start: 0, stop: 282, watch: true}]},
   {id: 'carol-of-the-bells', name: 'Carol of the Bells', by: 'Leontovych', free: true, bpm: 120, bar: 3, key: 'Am', parts: [
     {id: 'bells', name: 'The famous bit', bars: 4, role: 'Quick', tune: '1 L7:.5 1:.5 L6 1 L7:.5 1:.5 L6 1 L7:.5 1:.5 L6 1 L7:.5 1:.5 L6'},
