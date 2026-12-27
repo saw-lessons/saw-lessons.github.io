@@ -70,7 +70,7 @@ class SawLoop {
     const on = this.pip.classList.contains('mini'), box = this.tv.getClientRects()[0]; if (!box) { this.small(false); return; }
     if (box.bottom > 60) { this.shut = false; this.small(false); return; }
     if (this.shut || !(this.playing || on)) return;
-    const k = (this.o.keep?.() || this.roll?.el)?.getClientRects()[0], H = innerHeight, need = 244, seen = k && k.bottom > 0 && k.top < H, low = !seen || H - k.bottom >= need, high = seen && k.top >= need, up = this.pip.classList.contains('up');
+    const k = (this.o.keep?.() || this.roll?.el)?.getClientRects()[0], H = innerHeight, need = 244, seen = k && k.bottom > 0 && k.top < H, low = !seen || H - k.bottom >= need, high = seen && k.top >= need + (innerWidth < 760 ? 48 : 0), up = this.pip.classList.contains('up');
     if (!low && !high) this.small(false); else this.small(true, on && (up ? high : low) ? up : !low);
   }
   get loops() { return this.o.start != null && this.o.stop != null; }
