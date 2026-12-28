@@ -98,7 +98,6 @@ function readChart(text) {
 async function open(file, Parser) {
   const n = file.name || '', x = (n.match(/\.([a-z0-9]+)$/i)?.[1] || '').toLowerCase(), kind = file.type || '';
   if (kind.startsWith('audio/') && !/midi?$/.test(kind) || ['mp3', 'ogg', 'oga', 'opus', 'm4a', 'aac', 'wav', 'flac'].includes(x)) return {music: file};
-  if (['pdf', 'jpg', 'jpeg', 'png', 'webp', 'heic', 'gif'].includes(x) || kind.startsWith('image/')) return {no: 'Pictures and PDFs can’t be read here yet. A MIDI or MusicXML file of the same song works.'};
   if (['mscz', 'mscx', 'gp', 'gp3', 'gp4', 'gp5', 'gpx', 'sib', 'musx'].includes(x)) return {no: 'This one has to be saved as MusicXML or MIDI first, in the program it came from.'};
   if (['mp4', 'webm', 'mkv', 'mov'].includes(x) || kind.startsWith('video/')) return {no: 'That’s a video. Saw Smith needs a sound file, like .mp3 or .ogg.'};
   try {
@@ -111,7 +110,7 @@ async function open(file, Parser) {
   } catch (e) { return {no: e.message === 'steps' ? 'A StepMania file has arrows in it, not notes, so there’s nothing to play on a saw.' : e.message === 'timewise' ? 'This MusicXML is a rare kind that can’t be read here. MIDI should work.' : e.message.startsWith('line: ') ? `One line in this chart doesn’t make sense: “${e.message.slice(6)}”.` : 'This file is broken, or it isn’t what its name says.'}; }
 }
 /* which part is most likely the tune: by its name, or else the highest one that has a fair number of notes */
-const likely = T => { const most = Math.max(...T.map(t => t.notes.length)), mean = t => t.notes.reduce((s, n) => s + n.m, 0) / t.notes.length, say = t => /melod|vocal|voice|vox|sing|gesang|stimme|lead|tune|solo|flute|violin|whistl/i.test(t.name) - /bass|drum|perc|chord|pad|left|staff [2-9]/i.test(t.name); return T.map((_, i) => i).sort((a, b) => say(T[b]) - say(T[a]) || (T[b].notes.length > most * .2) - (T[a].notes.length > most * .2) || mean(T[b]) - mean(T[a]))[0]; };
+const likely = T => { if (T[0].score) return 0; /* read from a sheet: the singer or soloist stands on top */ const most = Math.max(...T.map(t => t.notes.length)), mean = t => t.notes.reduce((s, n) => s + n.m, 0) / t.notes.length, say = t => /melod|vocal|voice|vox|sing|gesang|stimme|lead|tune|solo|flute|violin|whistl/i.test(t.name) - /bass|drum|perc|chord|pad|left|staff [2-9]/i.test(t.name); return T.map((_, i) => i).sort((a, b) => say(T[b]) - say(T[a]) || (T[b].notes.length > most * .2) - (T[a].notes.length > most * .2) || mean(T[b]) - mean(T[a]))[0]; };
 
 /* ---------- from a song to something the game can play ---------- */
 const MAJOR = [0, 2, 4, 5, 7, 9, 11], TONIC = ['G♭', 'D♭', 'A♭', 'E♭', 'B♭', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F♯'];

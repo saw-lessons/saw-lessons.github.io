@@ -65,6 +65,7 @@ input[type=text]{width:100%;min-height:48px;padding:8px 12px;border:0;border-rad
 #tunes .list{grid-template-columns:1fr 1fr;gap:6px}#tunes .list button{min-height:62px;padding:6px 8px;font-size:15.5px;line-height:1.1;justify-content:space-between;gap:3px;align-items:stretch}
 .list .top{display:block}.list .top small{display:block;font-size:14px;line-height:1.15;margin-top:1px}.list .many{flex-direction:row;align-items:center;justify-content:space-between;font-size:14px}.list .teeth10{width:78px;height:15px}
 #saw .pad{gap:8px;padding:10px 16px}#saw .main{min-height:58px}#sawPic{min-height:110px}
+#mend .pad{gap:8px;padding:8px 14px 0}#mend .head h2{font-size:26px}#mendPic{display:block;width:calc(100% + 28px);margin:0 -14px;height:224px;touch-action:pan-y;cursor:grab}#mendHard{background:var(--ink);color:var(--paper);border-radius:8px;padding:7px 12px;font-weight:700;font-size:17px;line-height:1.2}#mendSay{min-height:42px;font-weight:600;font-size:17px;line-height:1.2;display:flex;align-items:center}.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.tools button,#mend .two button{min-height:46px;padding:4px;font-size:18px}#mend .foot{padding:6px 0;margin-bottom:0}.track{height:12px;border-radius:6px;background:var(--ink);overflow:hidden;margin-top:8px}.track i{display:block;height:100%;width:0;background:var(--spark);transition:width .2s}
 #add .pad{gap:9px;padding:8px 14px 0}#add .head h2{font-size:26px}#add .drop{min-height:92px;padding:10px}#add .drop.small{min-height:42px;padding:6px}#add .got{font-size:16px;min-height:30px;padding:0}#add .which button{min-height:46px;padding:5px 12px}#add .foot{padding:8px 0;margin-bottom:0}
 #end .pad{gap:9px;padding:10px 14px}.last{display:grid;grid-template-columns:.8fr .95fr 1.15fr;gap:8px;margin-top:auto}.last button{min-height:58px;padding:6px;font-size:16px}.last .main{font-size:32px}
 /* playing */
@@ -119,15 +120,29 @@ input[type=text]{width:100%;min-height:48px;padding:8px 12px;border:0;border-rad
 <section class="scr" id="add" hidden>
  <div class="pad" style="flex:1">
   <div class="head"><h2>Add a song</h2><button class="quiet" id="addBack">Back</button></div>
-  <label class="drop plate" id="drop"><b id="dropBig">Pick your files</b><span>The music (.mp3, .ogg) and the notes (.mid, .musicxml). One at a time or both at once.</span><input type="file" id="files" multiple class="sr"></label>
+  <label class="drop plate" id="drop"><b id="dropBig">Pick your files</b><span>The notes: a photo or PDF of the sheet music, or a notes file (.mid, .musicxml). And the music, if you have it (.mp3, .ogg).</span><input type="file" id="files" multiple class="sr"></label>
+  <div id="askRow" hidden><p class="lab" id="askSay">You have a sheet already. What’s this one?</p><div class="two" role="group" aria-labelledby="askSay"><button class="quiet" id="nextPage">Next page</button><button class="quiet" id="newPic">New picture instead</button></div></div>
   <p class="warn" id="addNo" role="alert" hidden></p>
+  <div id="reading" role="status" hidden><p id="readSay"></p><div class="track"><i id="readBar"></i></div></div>
   <div class="got"><b aria-hidden="true" id="okMusic">–</b><span id="gotMusic">No music yet. You can play without it.</span></div>
   <div class="got"><b aria-hidden="true" id="okNotes">–</b><span id="gotNotes">No notes yet.</span></div>
-  <details class="fold" id="whatNotes"><summary>What’s a notes file?</summary><p class="fine">It tells the game which note to play, and when. It’s called a MIDI file, its name ends in .mid, and programs that make sheet music can save one.</p><p class="fine">Not followed: jumps back (D.C., D.S., Coda) and some first and second endings. If the beats in a bar change, bar lines can be off.</p></details>
+  <details class="fold" id="whatNotes"><summary>What’s a notes file?</summary><p class="fine">It tells the game which note to play, and when. It’s called a MIDI file, its name ends in .mid, and programs that make sheet music can save one. No file? A photo or PDF of a printed page works too. Old, faded, crooked or hand-drawn pages can come out with wrong or missing notes, so you hear it first and can fix it.</p><p class="fine">Not followed: jumps back (D.C., D.S., Coda) and some first and second endings. If the beats in a bar change, bar lines can be off.</p></details>
   <div id="whichRow" hidden><p class="lab" id="l5">Which one is the tune? Tap one to hear it.</p><div class="pickOne which" id="which" role="group" aria-labelledby="l5"></div><button class="quiet" id="moreParts" aria-expanded="false" hidden></button></div>
   <div id="titleRow" hidden><label class="lab" for="title">Name</label><input type="text" id="title" maxlength="60" autocomplete="off"></div>
   <p class="fine">Your files stay on this device. Nothing is sent.</p>
   <div class="foot"><button class="main" id="addDone" style="width:100%" disabled>Add it</button></div>
+ </div>
+</section>
+
+<section class="scr" id="mend" hidden>
+ <div class="pad" style="flex:1">
+  <div class="head"><h2>Check the notes</h2><button class="quiet" id="mendUndo" disabled>Undo</button></div>
+  <p id="mendHard" hidden>This page is hard for me. Check it with your ear.</p>
+  <canvas id="mendPic" role="img" aria-label="Your sheet, with a dot on every note that was read"></canvas>
+  <p id="mendSay" role="status"></p>
+  <div class="two"><button class="main" id="mendHear">Hear it</button><button class="quiet" id="mendNext">Next orange one</button></div>
+  <div class="tools" id="mendTools"><button class="quiet" data-v="up">Higher</button><button class="quiet" data-v="long">Longer</button><button class="quiet" data-v="add">Add one</button><button class="quiet" data-v="down">Lower</button><button class="quiet" data-v="short">Shorter</button><button class="quiet" data-v="drop">Take out</button></div>
+  <div class="foot"><button class="main" id="mendDone" style="width:100%">Done</button></div>
  </div>
 </section>
 
@@ -156,7 +171,7 @@ input[type=text]{width:100%;min-height:48px;padding:8px 12px;border:0;border-rad
   <p class="warn" id="tooWide" hidden></p>
   <div class="head" id="startRow"><p style="flex:1" id="starts"></p><button class="quiet" id="down">Lower</button><button class="quiet" id="up">Higher</button></div>
   <div class="line wide" id="phonesRow" hidden><p class="lab" id="l6">Headphones on?</p><div class="pickOne two" id="phones" role="group" aria-labelledby="l6"><button data-v="yes">Yes</button><button data-v="no">No, out loud</button></div></div>
-  <div class="ownRow" id="ownRow" hidden><button class="quiet" id="lineIt">Line it up</button><button class="quiet" id="saveChart">Save the chart</button><button class="quiet" id="dropSong">Remove</button></div>
+  <div class="ownRow" id="ownRow" hidden><button class="quiet" id="lineIt">Line it up</button><button class="quiet" id="mendIt">Fix notes</button><button class="quiet" id="saveChart">Save chart</button><button class="quiet" id="dropSong">Remove</button></div>
   <p class="warn" id="trouble" role="alert" hidden></p>
   <div class="two foot"><button id="listen">Watch and hear it</button><button class="main" id="start">Play</button></div>
  </div>
@@ -178,6 +193,7 @@ input[type=text]{width:100%;min-height:48px;padding:8px 12px;border:0;border-rad
 <script src="tunes.js"></script>
 <script src="core.js"></script>
 <script src="own.js"></script>
+<script src="sheet.js"></script>
 <script src="sound.js"></script>
 <script src="stand-art.js"></script>
 <script src="stand.js"></script>
