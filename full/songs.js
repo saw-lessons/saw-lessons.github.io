@@ -83,9 +83,21 @@ function sounding(p) {
   const N = mode ? band.notes : notes(), i = N.findLastIndex(n => n.t <= p + .001), n = N[i], end = n ? n.t + n.d : 0, next = N[i + 1]?.t ?? size();
   return n && p < end - .001 ? n : next - end >= .25 - .001 ? null : n || N[0] || null;
 }
+/* the sheet scrolls along while it plays, for reading ahead. Only when you are at the sheet: the strip is off the screen, the middle of the screen is on the sheet's lines (or the page still stands where this put it), and How to read it is not open in view. It waits 4 seconds after you touch the page */
+let touched = -1e9, row0 = null, looked = 0, turned = false, led = null;
+for (const e of ['pointerdown', 'touchmove', 'wheel', 'keydown']) addEventListener(e, () => { touched = performance.now(); led = null; turned = false; }, {passive: true});
+const reading = () => { const h = $('read'), r = h.getBoundingClientRect(); return h.open && r.bottom > BAR && r.top < innerHeight; };
+const atSheet = () => { const a = $('roll').getBoundingClientRect(), [top, end] = Score.span(), mid = innerHeight / 2; return !(a.bottom > BAR + 60 && a.top < innerHeight - 60) && !reading() && (top <= mid && end >= mid || led != null && Math.abs(scrollY - led) < 3); };
+function follow(b) {
+  const row = Score.lineAt(b), now = performance.now(); if (!row || now - touched < 4000 || row === row0 && now - looked < 500) return; row0 = row; looked = now; const was = turned; turned = false; if (!atSheet() && !(was && !reading())) return;      // turned: you were at the sheet when its page turned, and the new page can be shorter
+  const r = row.getBoundingClientRect(), [top, end] = Score.span();
+  if (r.top >= BAR && r.bottom <= innerHeight * .6) return; const to = Math.round(scrollY + Math.max(top - BAR - 8, Math.min(r.top - BAR - 8, end - innerHeight + 8)));      // never past the last line
+  if (Math.abs(to - scrollY) > 4) { led = Math.max(0, to); scrollTo({top: led, behavior: soft()}); }
+}
 /* Full pieces: the note that sounds now, spelled out, and lit on the whole sheet */
 function lit() {
-  if (!FULL) return; const on = mode === 'hear' || mode === 'try', b = on && band.on ? band.pos() : -1, go = b >= -.02, n = on ? go ? sounding(((b % size()) + size()) % size()) : null : notes()[sel] || null; if (on && part.sections) { const s = sectionOf(Math.max(b, began) % size()); if (s !== sect) { sect = s; listSections(); sheetPage(); } } Score.at(go ? ((b % size()) + size()) % size() + at0() : -1);
+  if (!FULL) return; const on = mode === 'hear' || mode === 'try', b = on && band.on ? band.pos() : -1, go = b >= began - .02, n = on ? go ? sounding(((b % size()) + size()) % size()) : null : notes()[sel] || null; if (on && part.sections) { const s = sectionOf(Math.max(b, began) % size()); if (s !== sect) { turned = atSheet(); sect = s; listSections(); sheetPage(); } } Score.at(go ? ((b % size()) + size()) % size() + at0() : -1);
+  if (go) follow(((b % size()) + size()) % size() + at0());
   const k = SongRoll.keyOf(home(), song.scale), s = n && SongRoll.spell(n.m, k, 0, n.bend); Score.say(n && {sing: SongRoll.sing(n.m, home(), n.bend), name: s.name, step: s.step}, on ? go ? 'Silence. Keep counting.' : 'Get ready' : '');
 }
 function frame() {
@@ -105,7 +117,7 @@ async function play(as, stay) {
   SawLoop.hush(); sel = -1; mode = as; buttons(); if (stay) {} else if (FULL) bring(); else if (phone() && !(kept.open && !song.free)) backUp(); else if (as === 'try') kept.open && !song.free ? SongSnip.inView($('roll'), $('mineBox')) : SongSnip.inView($('two'), $('roll')); if (as === 'taps' || as === 'mic') show();
   try {
     /* a section that starts just before the bar line: the count runs through that bar, up to its first note */
-    const early = part.sections?.some(s => s.from === cursor), from = as !== 'hear' && as !== 'try' || cursor >= size() - .5 ? 0 : early ? Math.floor(cursor) : Math.floor(cursor / line()) * line(); began = early ? cursor : from;
+    const early = part.sections?.some(s => s.from === cursor), from = as !== 'hear' && as !== 'try' || cursor >= size() - .5 ? 0 : early ? Math.floor(cursor) : Math.floor(cursor / line()) * line(); roll.o.wait = began = early ? cursor : from;
     band.clickOn = clickOn && as !== 'hear'; band.beatOn = drumsOn && !part.uneven; band.tuneOn = tuneOn || as === 'hear';
     if (as === 'mic') { await band.wake(); ear = new Ear(band.ctx); await ear.open(); frames = []; roll.o.trace = []; }
     await band.start({bpm: song.bpm, rate: band.rate, bar: line(), beats: size(), notes: as === 'mic' ? [] : notes(), from, countIn: early ? from % song.bar || song.bar : FULL ? song.bar % 3 ? 4 : 3 : song.bar});
@@ -118,7 +130,7 @@ async function play(as, stay) {
 let ear = null, lock = null;
 function stop() {
   const was = mode; if (!was) return; if (live) up();
-  mode = ''; cancelAnimationFrame(raf); band.stop(); lock?.release?.().catch?.(() => {}); lock = null; recVideo = false; if (was === 'video') loop.stop();
+  mode = ''; roll.o.wait = undefined; cancelAnimationFrame(raf); band.stop(); lock?.release?.().catch?.(() => {}); lock = null; recVideo = false; if (was === 'video') loop.stop();
   if (was === 'mic') {
     ear.close(); const r = Ear.notes(frames, {beats: size(), home: home(), scale: song.scale}); roll.o.trace = [];
     if (r.notes.length) { if (r.home !== home() && !notes().length) { kept.home[song.id] = r.home - turn(); } write(r.notes); say('That is what I heard. Tap a block to fix it.'); } else say('I heard no clear notes. Try closer to the mic.');

@@ -128,7 +128,7 @@ class SongRoll {
     for (let k = Math.max(0, Math.floor(from / L)); k * L < to; k++) yield k;
   }
   now() {                                        // the note under the glowing line, or null
-    const p = mod(this.beat, this.o.beats); if (this.beat < 0) return null;
+    const p = mod(this.beat, this.o.beats); if (this.beat < (this.o.wait || 0) - .02) return null;
     return this.o.notes.find(n => p >= n.t - 1e-6 && p < n.t + n.d - .04) || null;
   }
   /* what the staff shows: the notes, or the scale while there are none */
@@ -160,7 +160,7 @@ class SongRoll {
     const p = mod(this.beat, o.beats);
     if (!marks) for (const k of this.copies()) o.notes.forEach((n, i) => {
       const X = this.x(k * o.beats + n.t), W = n.d * this.px - 3; if (X > w || X + W < 0) return;
-      const Y = y(n.m) - bh / 2, abs = k * o.beats + n.t, on = this.beat >= abs - .02 && this.beat < abs + n.d - .04, gone = this.beat >= abs + n.d - .04;
+      const Y = y(n.m) - bh / 2, abs = k * o.beats + n.t, on = this.beat >= Math.max(abs, this.o.wait ?? abs) - .02 && this.beat < abs + n.d - .04, gone = this.beat >= abs + n.d - .04;
       const g = c.createLinearGradient(0, Y, 0, Y + bh);
       if (on) { g.addColorStop(0, '#fff6d8'); g.addColorStop(.5, S.hot); g.addColorStop(1, S.glow); }
       else if (gone) { g.addColorStop(0, '#8f4635'); g.addColorStop(1, S.cool); }
@@ -289,7 +289,7 @@ class SongRoll {
       for (const r of rests) { const X = at(r.t); if (X < -40 || X > w + 40) continue; const g = r.d * v >= 3.9 ? 'rest1' : r.d * v >= 2 ? 'rest2' : r.d * v >= 1 ? 'rest4' : r.d * v >= .5 ? 'rest8' : 'rest16'; put(g, X, r.d * v >= 3.9 ? 6 : 4, S.faint); if ([6, 3, 1.5, .75].includes(r.d * v)) put('dot', X + sp * 1.7, 5, S.faint); }
       let saw = -1e9; for (const n of N) {
         if (at(n.t + n.d) < -60 || at(n.t) > w + 60) continue;
-        const s = spell(n.m, key, high, n.bend), abs = k * o.beats + n.t, on = this.beat >= abs - .02 && this.beat < abs + n.d - .04, col = on ? S.red : n.mine ? S.mineInk : n.grey ? S.faint : S.ink, P = this.pieces(n.t, n.d), up = held.get(n) ?? s.step < 4;
+        const s = spell(n.m, key, high, n.bend), abs = k * o.beats + n.t, on = this.beat >= Math.max(abs, this.o.wait ?? abs) - .02 && this.beat < abs + n.d - .04, col = on ? S.red : n.mine ? S.mineInk : n.grey ? S.faint : S.ink, P = this.pieces(n.t, n.d), up = held.get(n) ?? s.step < 4;
         if (o.still && on) { c.save(); c.globalCompositeOperation = 'multiply'; c.fillStyle = S.hot; c.beginPath(); c.roundRect(at(n.t) - 4, 3, Math.max(26, n.d * this.px - 2), this.hb - 6, 5); c.fill(); c.restore(); }      // the note that sounds lights up on the standing sheet
         P.forEach((q, i) => {
           const X = at(q.t) + ox, hw = 1.18 * sp, len = q.d * v, head = len >= 3.9 ? 'whole' : len >= 2 ? 'half' : 'black';

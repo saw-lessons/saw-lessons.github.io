@@ -18,11 +18,13 @@ const Score = (() => {
       row.append(b, d); el.append(row);
       const N = o.notes.filter(n => n.t < end - .01 && n.t + n.d > t0 + .01).map(n => { const s = Math.max(n.t, t0); return {...n, on: n.t < t0 - .01, t: s - t0, d: Math.min(n.t + n.d, end) - s}; }), print = {...o.print, time: lines.length ? null : o.print?.time, marks: (o.print?.marks || []).filter(m => m.t >= t0 && m.t < end).map(m => ({...m, t: m.t - t0}))};
       const R = new SongRoll(d, {still: true, roller: false, spelled: true, saws: false, words: false, last: end >= o.beats - .01, shut: end % o.bar < .01, notes: N, home: o.home, octave: 0, beats: end - t0, bar: o.bar, print, sheetHeight: w < 520 ? 118 : 146}); R.at(-1, false);
-      lines.push({R, t0, end, on: null});
+      lines.push({R, t0, end, on: null, row});
     }
     was = null;
   }
   function at(beat) { for (const l of lines) { const p = beat - l.t0, n = beat >= 0 && beat < l.end && p >= 0 ? l.R.o.notes.find(n => p >= n.t - .02 && p < n.t + n.d - .04) || null : null; if (n !== l.on) { l.on = n; l.R.at(n ? n.t : -1, !!n); } } }
   function say(n, wait) { const k = n ? n.sing + n.name + n.step : wait || ''; if (k === was) return; was = k; $('lit').classList.toggle('idle', !n); $('litSing').textContent = n ? n.sing : ''; $('litName').textContent = n ? n.name : ''; $('litWhere').textContent = n ? where(n.step) : wait || 'Press Hear it. Each note tells you its name.'; }
-  const api = {show, at, say, where, onLine: null}; return api;
+  /* the line that holds this beat, and where the lines start and end on the screen */
+  const lineAt = beat => lines.find(l => beat >= l.t0 && beat < l.end)?.row, span = () => lines.length ? [lines[0].row.getBoundingClientRect().top, lines.at(-1).row.getBoundingClientRect().bottom] : [1e9, 1e9];
+  const api = {show, at, say, where, lineAt, span, onLine: null}; return api;
 })();
