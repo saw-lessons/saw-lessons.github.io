@@ -23,6 +23,17 @@ class VoiceEar {
   }
   lost() { if (++this.gone > 3) this.last = null; this.same = 0; return null; }
 }
+/* takes the game's own tune out of what the mic hears, when it comes out of the phone's speaker. Out loud the tune plays an octave or more above the person, and those tones are cut out here before the ear looks. What a small speaker adds of its own lies higher still, so a pitch up there only counts when it's strong. So the game can't score its own tune, and a person under it is still heard.
+   clean(samples, tones) gives the samples without the tones (as pitches, 69 is A 440). real(m, tones, gap) gives m, or null when it's only what is left of the tune. gap = how far under the tune a person is sure to be */
+class Apart {
+  constructor(rate) { this.rate = rate; this.own = this.left = 0; }
+  clean(buf, tones) {
+    const n = buf.length, y = this.y ||= new Float32Array(n); y.set(buf);
+    for (const m of tones) for (const h of [1, 2, 3]) { const f = 440 * 2 ** ((m - 69) / 12) * h; if (h > 1 && f > 5000) break; const w = 2 * Math.PI * f / this.rate, a = Math.sin(w) / 3, c = -2 * Math.cos(w), g = 1 / (1 + a), k = (1 - a) * g; for (let twice = 0; twice < 2; twice++) { let p = 0, q = 0, r = 0, s = 0; for (let i = 0; i < n; i++) { const x = y[i], v = g * (x + c * p + q) - g * c * r - k * s; q = p; p = x; s = r; r = v; y[i] = v; } } }
+    /* how loud each is, without the rumble of the room */ const N = n - (n >> 2), up = Math.exp(-2 * Math.PI * 300 / this.rate), loud = b => { let h = 0, p = b[0], s = 0; for (let i = 0; i < n; i++) { h = up * (h + b[i] - p); p = b[i]; if (i >= n - N) s += h * h; } return s; }, all = loud(buf), rest = loud(y); this.left = Math.sqrt(rest / N); this.own = Math.sqrt(Math.max(0, all - rest) / N); return y;
+  }
+  real(m, tones, top) { return m != null && tones.length && m > (top ?? Math.min(...tones) - 5) && this.left < this.own * .25 ? null : m; }
+}
 /* hears when a new word starts: the voice comes in after a gap or a dip. It can't tell which word */
 class Talk {
   constructor() { this.peak = 0; this.dip = 9; this.quiet = 9; this.since = 9; }
@@ -40,4 +51,4 @@ class Hearing {
     const to = Math.max(0, Math.min(1, Math.log10(Math.max(level, 1e-6) / .0002) / 2.4)); this.bar += (to - this.bar) * Math.min(1, dt / (to > this.bar ? .05 : .2)); return this;
   }
 }
-if (typeof window !== 'undefined') { window.Hearing = Hearing; window.VoiceEar = VoiceEar; window.Talk = Talk; } if (typeof module !== 'undefined') module.exports = {VoiceEar, Talk, Hearing};
+if (typeof window !== 'undefined') { window.Hearing = Hearing; window.VoiceEar = VoiceEar; window.Talk = Talk; window.Apart = Apart; } if (typeof module !== 'undefined') module.exports = {VoiceEar, Talk, Hearing, Apart};

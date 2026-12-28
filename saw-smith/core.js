@@ -133,9 +133,13 @@ class Run {
   /* singing: people carry a tune from whatever note they start on. So the song waits at its first note, and the first note that's held becomes it, in any octave. The whole tune moves there once, and stays. m = null keeps it where it is */
   /* own: how far between two notes this singer starts, set once by the first note, half a half step at most. Good, Dead on and the glow are judged from it. cents starts there too, but follows the singer along */
   settle(m) {
-    this.finding = null; if (m != null) { const first = Math.round(m); this.cents = this.own = m - first; let home = this.home + first - this.notes[0].m; home = 60 + mod(home, 12); const k = home - this.home; this.home = home; for (const n of this.notes) n.m += k; }
+    this.finding = null; if (m != null) { const first = Math.round(m); this.cents = this.own = m - first; const sung = first; let home = this.home + first - this.notes[0].m; home = 60 + mod(home, 12); const k = home - this.home; this.home = home; for (const n of this.notes) n.m += k; this.oct = 12 * Math.round((sung - this.notes[0].m) / 12); } this.up = null;
     if (this.mode === 'roll') this.pos = this.notes[0].t - clamp(Math.round(4 * this.bps), 2, 4); this.found = true;
   }
+  /* Keep rolling: the pitch at which the game plays note n along: an octave or more above the person, so the mic can tell the two apart (see Apart in voice.js). Only once a singer has settled on where the tune goes */
+  along(n) { const O = this.oct || 0, least = this.by === 'say' ? 79 : 62; if (this.up == null) { this.up = 12; const low = Math.min(...this.notes.map(n => n.m)) + O; while (low + this.up < least) this.up += 12; } return n.m + this.own + O + this.up; }
+  /* the pitches the speaker is still making now, or was a moment ago: the sound takes a while to get out and back in */
+  tones() { if (this.finding) return []; const P = this.pos, a = P - .7 * this.bps, b = P + .1 * this.bps; return [...new Set(this.notes.filter(n => (n.t < b || !n.i) && n.t + n.d > a).map(n => this.along(n)))]; }
   in(p, n) { const m = this.near(p, n), more = this.by === 'sing' && this.mode === 'wait' ? clamp((n.wait - 3) * .25, 0, 1.2) : 0; return m != null && m - n.m <= n.up + more && n.m - m <= n.down + more; }      // singing at your own pace: after three seconds of trying, the window slowly opens, so nobody gets stuck
   /* the way the pitch travels: flat on each note, then an easy slide that lands on the next one just as it starts */
   way(pos) {
@@ -234,6 +238,7 @@ class Sway {
     let side = 0, turns = 0; for (const r of R) { const s = r > rms * .4 ? 1 : r < -rms * .4 ? -1 : 0; if (s && s !== side) { if (side) turns++; side = s; } } const rate = turns / 2 / (P.at(-1).t - P[0].t); return rate > 2 && rate < 9;
   }
 }
-const C = {easier, harder, Sway, read, homeOf, teeth, pick, spell, moved, tonicOf, loud, both, step, keyOf, sign, write, pieces, trios, ladder, fit, Pitch, Hold, Run, name: m => NAMES[mod(Math.round(m), 12)], sing: s => SING[mod(s, 12)], clamp};
+/* a person talking is under this pitch: about 330 Hz */
+const TALK = 64, C = {TALK, easier, harder, Sway, read, homeOf, teeth, pick, spell, moved, tonicOf, loud, both, step, keyOf, sign, write, pieces, trios, ladder, fit, Pitch, Hold, Run, name: m => NAMES[mod(Math.round(m), 12)], sing: s => SING[mod(s, 12)], clamp};
 if (typeof window !== 'undefined') window.SmithCore = C; if (typeof module !== 'undefined') module.exports = C;
 })();
