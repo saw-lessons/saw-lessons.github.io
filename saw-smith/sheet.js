@@ -16,21 +16,24 @@ async function* pagesOf(file) {
   let doc; try { doc = await P.getDocument({data: new Uint8Array(await file.arrayBuffer()), wasmUrl: new URL('pdf/', document.baseURI).href}).promise; } catch (e) { throw new Error(e?.name === 'PasswordException' ? 'locked' : 'broken'); }
   try { const of = Math.min(MOST, doc.numPages); for (let n = 1; n <= of; n++) { const p = await doc.getPage(n), a = p.getViewport({scale: 1}), v = p.getViewport({scale: 1700 / Math.min(a.width, a.height * 1.3)}); yield {n, of, more: doc.numPages > MOST, ...await onPaper(Math.round(v.width), Math.round(v.height), (x, cv) => p.render({canvasContext: x, canvas: cv, viewport: v}).promise)}; p.cleanup(); } } finally { doc.loadingTask?.destroy?.(); }
 }
-/* the reader: beside the page where the browser can, in the page where it can't */
+/* the reader: beside the page where the browser can. If that can't start, for whatever reason, it runs in the page. Nothing heard for three minutes counts as stuck */
 let worker = null, own = null;
 const readOne = (page, tell) => new Promise((ok, no) => {
-  const here = async () => { try { if (!self.SmithRead) { await script('read-net.js'); await script('read.js'); } own ||= new SmithRead.Net(SmithNet); ok(SmithRead.sheet(own, page.gray, page.w, page.h, tell)); } catch (e) { no(e); } };
+  const here = async () => { try { if (!self.SmithNet) await script('read-net.js'); own ||= new SmithRead.Net(SmithNet); ok(SmithRead.sheet(own, page.gray, page.w, page.h, tell)); } catch (e) { no(e); } };
   if (!window.Worker) return here(); try { worker ||= new Worker('read-worker.js'); } catch { return here(); }
-  worker.onmessage = ({data}) => data.done ? ok(data.done) : data.no ? no(new Error(data.no)) : tell(data.at); worker.onerror = () => { worker = null; no(new Error('offline')); }; worker.postMessage({gray: page.gray, w: page.w, h: page.h});
+  const mine = worker, halt = () => { mine.terminate(); if (worker === mine) worker = null; }; let watch = 0; const over = () => { clearTimeout(watch); mine.onmessage = mine.onerror = null; }, wait = () => { clearTimeout(watch); watch = setTimeout(() => { over(); halt(); no(new Error('stuck')); }, 180000); }; wait();
+  mine.onmessage = ({data}) => { if (data.done) { over(); ok(data.done); } else if (data.no) { over(); no(new Error(data.no)); } else { wait(); tell(data.at); } }; mine.onerror = e => { e.preventDefault?.(); over(); halt(); here(); }; mine.postMessage({gray: page.gray, w: page.w, h: page.h});
 });
 const stop = () => { worker?.terminate(); worker = null; };
 /* files of one song, in order -> {song} like own.js makes, or {no}. tell(what is happening, 0 to 1) */
 async function open(files, tell, had = []) {
-  const G = [...had], no = []; let cut = false;
+  const G = [...had], no = []; let cut = false, again = false;
+  /* what went wrong, in plain words. Only a part that couldn't be fetched is about the internet. The last one is a mistake of ours: its small print helps to find it */
+  const why = e => { const m = e?.message; again ||= m !== 'picture' && m !== 'locked' && m !== 'broken'; return {picture: 'This browser can’t open that picture. A .jpg or .png works.', locked: 'This PDF is locked with a password.', broken: 'This PDF is broken, or it isn’t one.', stuck: 'The reader got stuck on this page.', offline: self.navigator?.onLine === false ? 'You’re offline, and the sheet reader isn’t on your phone yet. It needs the internet once.' : 'A part of the sheet reader didn’t load.'}[m] || `Something broke while I was reading it. It’s a mistake in this app, not your internet. (${String(m || e).slice(0, 80)})`; };
   for (const f of files) try { for await (const p of pagesOf(f)) { cut ||= p.more; const say = at => tell(p.of > 1 ? `Reading page ${p.n} of ${p.of}` : 'Reading the sheet', (p.n - 1 + at) / p.of); say(0); G.push(...await readOne(p, say)); } }
-  catch (e) { const m = e?.message; no.push(`${f.name}: ` + ({picture: 'This browser can’t open that picture. A .jpg or .png works.', locked: 'This PDF is locked with a password.', broken: 'This PDF is broken, or it isn’t one.', offline: 'The sheet reader needs the internet the first time.'}[m] || 'Something went wrong while reading it.')); }
-  if (!G.length) return {no: no.join(' ') || 'I can’t find any music lines on it. A straight, sharp picture of a printed page works best.'};
-  const song = songOf(G); if (!song) return {no: 'I found the music lines, but no notes on them. A sharper picture might help.'}; song.title = nameOf(files[0]?.name); return {song, note: [...no, cut ? `Only the first ${MOST} pages were read.` : ''].filter(Boolean).join(' ')};
+  catch (e) { no.push((files.length > 1 ? `${f.name}: ` : '') + why(e)); }
+  if (!G.length) return {again, no: no.join(' ') || 'I can’t find any music lines on it. A straight, sharp picture of a printed page works best.'};
+  let song; try { song = songOf(G); } catch (e) { return {again: true, no: why(e)}; } if (!song) return {no: 'I found the music lines, but no notes on them. A sharper picture might help.'}; song.title = nameOf(files[0]?.name); return {song, again: again && no.length > 0, note: [...no, cut ? `Only the first ${MOST} pages were read.` : ''].filter(Boolean).join(' ')};
 }
 const nameOf = n => { const t = (n || '').replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim(); return !t || /^(img|image|photo|pic|picture|screen ?shot|scan|pxl|dsc|download|document|doc)?[\s\d.()]*$/i.test(t) || /^(screenshot|pxl|img|whatsapp)\b/i.test(t) ? '' : t; };
 /* the staffs of every line of music, put into parts: the first staff of each line, the second, ... */

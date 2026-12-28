@@ -122,7 +122,7 @@ input[type=text]{width:100%;min-height:48px;padding:8px 12px;border:0;border-rad
   <div class="head"><h2>Add a song</h2><button class="quiet" id="addBack">Back</button></div>
   <label class="drop plate" id="drop"><b id="dropBig">Pick your files</b><span>The notes: a photo or PDF of the sheet music, or a notes file (.mid, .musicxml). And the music, if you have it (.mp3, .ogg).</span><input type="file" id="files" multiple class="sr"></label>
   <div id="askRow" hidden><p class="lab" id="askSay">You have a sheet already. What’s this one?</p><div class="two" role="group" aria-labelledby="askSay"><button class="quiet" id="nextPage">Next page</button><button class="quiet" id="newPic">New picture instead</button></div></div>
-  <p class="warn" id="addNo" role="alert" hidden></p>
+  <p class="warn" id="addNo" role="alert" hidden></p><button class="main" id="tryAgain" hidden>Try again</button>
   <div id="reading" role="status" hidden><p id="readSay"></p><div class="track"><i id="readBar"></i></div></div>
   <div class="got"><b aria-hidden="true" id="okMusic">–</b><span id="gotMusic">No music yet. You can play without it.</span></div>
   <div class="got"><b aria-hidden="true" id="okNotes">–</b><span id="gotNotes">No notes yet.</span></div>
@@ -193,7 +193,7 @@ input[type=text]{width:100%;min-height:48px;padding:8px 12px;border:0;border-rad
 <script src="tunes.js"></script>
 <script src="core.js"></script>
 <script src="own.js"></script>
-<script src="sheet.js"></script>
+<script src="read.js"></script><script src="sheet.js"></script>
 <script src="sound.js"></script>
 <script src="stand-art.js"></script>
 <script src="stand.js"></script>
