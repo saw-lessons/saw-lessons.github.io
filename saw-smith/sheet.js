@@ -16,6 +16,8 @@ async function* pagesOf(file) {
   let doc; try { doc = await P.getDocument({data: new Uint8Array(await file.arrayBuffer()), wasmUrl: new URL('pdf/', document.baseURI).href}).promise; } catch (e) { throw new Error(e?.name === 'PasswordException' ? 'locked' : 'broken'); }
   try { const of = Math.min(MOST, doc.numPages); for (let n = 1; n <= of; n++) { const p = await doc.getPage(n), a = p.getViewport({scale: 1}), v = p.getViewport({scale: 1700 / Math.min(a.width, a.height * 1.3)}); yield {n, of, more: doc.numPages > MOST, ...await onPaper(Math.round(v.width), Math.round(v.height), (x, cv) => p.render({canvasContext: x, canvas: cv, viewport: v}).promise)}; p.cleanup(); } } finally { doc.loadingTask?.destroy?.(); }
 }
+/* how many pages a PDF has, or null */
+const pagesIn = async file => { let d = null; try { const P = await import(new URL('pdf/pdf.min.mjs', document.baseURI).href); P.GlobalWorkerOptions.workerSrc = new URL('pdf/pdf.worker.min.mjs', document.baseURI).href; d = await P.getDocument({data: new Uint8Array(await file.arrayBuffer())}).promise; return d.numPages; } catch { return null; } finally { d?.loadingTask?.destroy?.(); } };
 /* the reader: beside the page where the browser can. If that can't start, for whatever reason, it runs in the page. Nothing heard for three minutes counts as stuck */
 let worker = null, own = null;
 const readOne = (page, tell) => new Promise((ok, no) => {
@@ -79,5 +81,5 @@ function draw(ctx, W, H, M, {pos, k, playing}) {
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const lit = new Set(playing == null ? [] : M.notes[playing]?.of.map(([i, j]) => M.score.bars[i].items[j].n));
   M.flat.forEach((f, n) => { const x = (f.x - pos) * k; if (x < -30 || x > W + 30) return; const y = M.row(f.m) * k, on = lit.has(n), sel = n === M.sel, c = on ? INKED.on : M.unsure(f) ? INKED.doubt : INKED.note, r = (on || sel ? 6.4 : 4.6) * k; if (f.m.r) { ctx.fillStyle = c; ctx.globalAlpha = sel ? .95 : .55; ctx.fillRect(x - 3 * k, 118 * k, 6 * k, 3 * k); ctx.globalAlpha = 1; } else { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = c; ctx.globalAlpha = on ? 1 : .82; ctx.fill(); ctx.globalAlpha = 1; if (!f.m.tie) { ctx.fillStyle = on ? INKED.on : c; ctx.font = `700 ${on || sel ? 20 : 17}px Barlow,sans-serif`; ctx.fillText(f.m.name || C.name(f.m.m), x, 128 * k + foot / 2); } } if (sel) { ctx.beginPath(); ctx.arc(x, f.m.r ? 119 * k : y, 10 * k, 0, 7); ctx.strokeStyle = INKED.sel; ctx.lineWidth = 3.5; ctx.stroke(); } });
 }
-const Sheet = {draw, isSheet, open, stop, songOf, nameOf, Mend, grayOf}; if (node) module.exports = Sheet; else window.SmithSheet = Sheet;
+const Sheet = {draw, isSheet, MOST, pagesIn, open, stop, songOf, nameOf, Mend, grayOf}; if (node) module.exports = Sheet; else window.SmithSheet = Sheet;
 }

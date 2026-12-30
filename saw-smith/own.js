@@ -109,8 +109,48 @@ async function open(file, Parser) {
     song.title ||= n.replace(/(\.sawsmith)?\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').trim() || 'My song'; return {song};
   } catch (e) { return {no: e.message === 'steps' ? 'A StepMania file has arrows in it, not notes, so there’s nothing to play on a saw.' : e.message === 'timewise' ? 'This MusicXML is a rare kind that can’t be read here. MIDI should work.' : e.message.startsWith('line: ') ? `One line in this chart doesn’t make sense: “${e.message.slice(6)}”.` : 'This file is broken, or it isn’t what its name says.'}; }
 }
+/* ---------- a zip full of songs ---------- */
+/* read a piece at a time out of the file, so a big one doesn't fill the phone's memory. Gives [{name, path, size, get}] for the files in it, folders and zips inside it too. get() makes a File, or throws: 'locked', 'kind' (packed in a way that can't be opened here) or 'broken' */
+const isZip = f => /\.zip$/i.test(f.name || '') || /zip/.test(f.type || '') && !/\.[a-z0-9]{2,8}$/i.test(f.name || ''), ZIPPED = 400e6;
+const CRC = Uint32Array.from({length: 256}, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? n >>> 1 ^ 0xEDB88320 : n >>> 1; return n; });
+/* names from an old zip program, without the mark that they're in Unicode: the letters of the old DOS table that turn up in names */
+const DOS = 'ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜø£Ø×ƒáíóúñÑ', nameIn = (u, marked) => { try { return new TextDecoder('utf-8', {fatal: !marked}).decode(u); } catch { return [...u].map(c => c < 128 ? String.fromCharCode(c) : c === 225 ? 'ß' : DOS[c - 128] || '_').join(''); } };
+async function openZip(file, deep = 0) {
+  const view = async (a, z) => new DataView(await file.slice(a, z).arrayBuffer()), tail = Math.max(0, file.size - 65557), E = await view(tail, file.size); let e = E.byteLength - 22; while (e >= 0 && !(E.getUint32(e, true) === 0x06054b50 && e + 22 + E.getUint16(e + 20, true) <= E.byteLength)) e--; if (e < 0) throw new Error('broken');
+  const n = E.getUint16(e + 10, true), long = E.getUint32(e + 12, true), start = E.getUint32(e + 16, true); if (n === 65535 || start === 0xffffffff) throw new Error('kind'); const shift = tail + e - long - start; if (shift < 0 || long > 50e6) throw new Error('broken');      // shift: some zips have something in front of them
+  const D = await view(start + shift, start + shift + long), out = []; let at = 0;
+  for (let i = 0; i < n; i++) {
+    if (at + 46 > D.byteLength || D.getUint32(at, true) !== 0x02014b50) throw new Error('broken'); const flag = D.getUint16(at + 8, true), how = D.getUint16(at + 10, true), crc = D.getUint32(at + 16, true), small = D.getUint32(at + 20, true), size = D.getUint32(at + 24, true), l = D.getUint16(at + 28, true), head = D.getUint32(at + 42, true) + shift, path = nameIn(new Uint8Array(D.buffer, at + 46, l), flag & 2048).replace(/\\/g, '/'); at += 46 + l + D.getUint16(at + 30, true) + D.getUint16(at + 32, true);
+    const name = path.split('/').pop(); if (!name || /(^|\/)(__MACOSX\/|\.)/.test(path) || /^(thumbs\.db|desktop\.ini)$/i.test(name)) continue;      // folders, and what a computer leaves in a zip by itself
+    const get = async () => {
+      if (flag & 1) throw new Error('locked'); if (how !== 0 && how !== 8 || how === 8 && typeof DecompressionStream === 'undefined' || size > ZIPPED || small === 0xffffffff) throw new Error('kind'); const H = await view(head, head + 30); if (H.byteLength < 30 || H.getUint32(0, true) !== 0x04034b50) throw new Error('broken'); const a = head + 30 + H.getUint16(26, true) + H.getUint16(28, true); if (a + small > file.size) throw new Error('broken');
+      let s = file.slice(a, a + small).stream(); if (how === 8) s = s.pipeThrough(new DecompressionStream('deflate-raw')); const r = s.getReader(), bits = []; let got = 0, c = -1; try { for (;;) { const {done, value} = await r.read(); if (done) break; got += value.length; if (got > size) break; for (let i = 0; i < value.length; i++) c = CRC[(c ^ value[i]) & 255] ^ c >>> 8; bits.push(value); } } catch { got = -1; }
+      if (got !== size || (~c >>> 0) !== crc) { r.cancel().catch(() => {}); throw new Error('broken'); } const kind = {pdf: 'application/pdf', mp3: 'audio/mpeg', ogg: 'audio/ogg', opus: 'audio/ogg', m4a: 'audio/mp4', wav: 'audio/wav', flac: 'audio/flac', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif'}[name.split('.').pop().toLowerCase()] || ''; return new File(bits, name, {type: kind});
+    };
+    if (/\.zip$/i.test(name) && deep < 2) { let z = null; try { z = await openZip(await get(), deep + 1); } catch {} if (z) { out.push(...z.map(x => ({...x, path: path + '/' + x.path}))); continue; } }
+    out.push({name, path, size, get});
+  }
+  return out;
+}
+/* which files belong together. isSheet says if a file is a picture or a PDF. Gives {songs: [{files, music, kind: 'sheet' or 'notes' or 'pack'}], no: [file that's no use], alone: [music that has no notes]}
+   Pictures with the same name and a number that counts up from 1 are the pages of one song. Music goes with the notes of the same name, or with the only song in its own folder */
+const MUSIC = /\.(mp3|ogg|oga|opus|m4a|aac|wav|flac)$/i, NOTES = /\.(mid|midi|kar|musicxml|mxl|xml|txt|sm|ssc|mscz|mscx|gp|gp[345]|gpx|sib|musx)$/i, bare = n => n.replace(/(\.sawsmith)?\.[a-z0-9]+$/i, ''), sameName = n => bare(n).toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N}]/gu, ''), folder = p => p.slice(0, p.lastIndexOf('/') + 1);
+function together(L, isSheet) {
+  const songs = [], no = [], music = [], pages = new Map(); L = [...L].sort((a, b) => a.name.localeCompare(b.name, undefined, {numeric: true}));
+  for (const f of L) {
+    if (MUSIC.test(f.name)) music.push(f); else if (/\.sawsongs$/i.test(f.name)) songs.push({files: [f], kind: 'pack'}); else if (NOTES.test(f.name)) songs.push({files: [f], kind: 'notes'}); else if (!isSheet(f)) no.push(f);
+    else { const m = /\.pdf$/i.test(f.name) ? null : /^(.*?\p{L}.*?)[\s_-]*(?:\b(?:page|p|seite)[\s_.-]*)?\(?(\d{1,2})\)?$/iu.exec(bare(f.name)), stem = m && m[1].replace(/[\s_-]+$/, ''), k = m && !/^(img|image|photo|pic|picture|screen ?shot|scan|pxl|dsc|download|whatsapp.*)$/i.test(stem) && folder(f.path) + stem.toLowerCase(), was = k && pages.get(k); if (was && +m[2] === was.files.length + 1) { was.files.push(f); continue; } const s = {files: [f], kind: 'sheet'}; songs.push(s); if (k && +m[2] === 1) { pages.set(k, s); s.stem = stem; } }
+  }
+  const real = songs.filter(s => s.kind !== 'pack'), alone = [], main = s => s.files[0], stems = s => [sameName(main(s).name), s.files.length > 1 ? sameName(s.stem + '.x') : null];
+  for (const f of music) { const free = real.filter(s => !s.music), s = free.find(s => stems(s).includes(sameName(f.name)) && folder(main(s).path) === folder(f.path)) || free.find(s => stems(s).includes(sameName(f.name))) || (x => folder(f.path) && x.length === 1 && !x[0].music && music.filter(m => folder(m.path) === folder(f.path)).length === 1 && x[0])(real.filter(s => folder(main(s).path) === folder(f.path))); if (s) s.music = f; else alone.push(f); }
+  return {songs, no, alone};
+}
+
 /* which part is most likely the tune: by its name, or else the highest one that has a fair number of notes */
 const likely = T => { if (T[0].score) return 0; /* read from a sheet: the singer or soloist stands on top */ const most = Math.max(...T.map(t => t.notes.length)), mean = t => t.notes.reduce((s, n) => s + n.m, 0) / t.notes.length, say = t => /melod|vocal|voice|vox|sing|gesang|stimme|lead|tune|solo|flute|violin|whistl/i.test(t.name) - /bass|drum|perc|chord|pad|left|staff [2-9]/i.test(t.name); return T.map((_, i) => i).sort((a, b) => say(T[b]) - say(T[a]) || (T[b].notes.length > most * .2) - (T[a].notes.length > most * .2) || mean(T[b]) - mean(T[a]))[0]; };
+
+/* is it plain which part that is? A sheet's top line, the only part there is, or the only one with a name like Melody. If not, a person has to listen */
+const plainTune = T => !!T[0].score || T.length === 1 || T.filter(t => /melod|vocal|voice|vox|sing|gesang|stimme|lead|tune|solo/i.test(t.name) && !/bass|drum|perc|chord|pad|left/i.test(t.name)).length === 1;
 
 /* ---------- from a song to something the game can play ---------- */
 const MAJOR = [0, 2, 4, 5, 7, 9, 11], TONIC = ['G♭', 'D♭', 'A♭', 'E♭', 'B♭', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F♯'];
@@ -125,7 +165,7 @@ function toTune(song, id) {
   const cut = (id, name, a, z) => { const P = N.filter(n => n.t >= a * bar - .01 && n.t < z * bar - .01), last = Math.max(...P.map(n => n.t + n.d)); return {id, name, bpm: Math.round(speedAt(song.bpms, P[0].t)), from: a * bar, end: Math.max(Math.min(z * bar, Math.ceil(end / bar) * bar), last) - a * bar, notes: P.map(n => { const r = row(n); r[0] = tidy(r[0] - a * bar); return r; })}; };
   /* pieces to learn one at a time: 8 bars each, or more in a long song */
   const parts = []; let step = song.meme && bars - from <= 16 ? 1e9 : 8; while ((bars - from) / step > 11) step *= 2; if (bars - from > step) for (let a = from; a < bars; a += step) { const z = Math.min(bars, a + step); if (N.filter(n => n.t >= a * bar - .01 && n.t < z * bar - .01).length > 1) parts.push(cut('b' + a, z - a > 1 ? `${a + 1} to ${z}` : `${z}`, a, z)); }
-  parts.push(cut('whole', song.meme && !parts.length ? 'The riff' : 'Whole song', from, bars)); return {id, link: null, cat: song.meme ? 'memes' : 'custom', name: song.title, by: song.artist, game: '', bar, home, parts, own: true, song};
+  parts.push(cut('whole', song.meme && !parts.length ? 'The riff' : 'Whole song', from, bars)); return {id, link: null, cat: song.meme ? 'memes' : song.folk ? 'folk' : 'custom', name: song.title, by: song.artist, game: '', bar, home, parts, own: true, song};
 }
 
 /* ---------- riffs for the memes ---------- */
@@ -151,8 +191,8 @@ function riff(s, a, z, id, title, k = 0, fast = 1) {
 }
 /* all the riffs of a sheet that has its own plan, or null. lines = a song for each line of the sheet, or null where nothing could be read */
 const riffs = lines => { for (const [N, look] of Object.entries(LOOKS)) { const P = asPlanned(lines, +N, look); if (!P) continue; const no = [], L = PLANS[N].map(([i, a, z, id, k, fast]) => { const r = P[i] && riff(P[i], a, z, id, '', k, fast); if (!r) no.push(RIFFS[id][0]); return r; }).filter(Boolean); L.no = no; if (L.length) return L; } return null; };
-/* which known riff a song is, by its name: "All Star.pdf" -> all-star */
-const plainly = t => String(t || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]/g, ''), riffOf = name => { const n = plainly(name); return n.length < 3 ? null : Object.keys(RIFFS).find(id => n.includes(plainly(RIFFS[id][0].replace(/ *\(.*/, '')))) || null; };
+/* which known riff a song is, by its name: "All Star.pdf" -> all-star. Only when that is the whole name, with or without who made it: "All Star Game" is another song */
+const plainly = t => String(t || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]/g, ''), riffOf = name => { const n = plainly(bare(String(name || ''))), m = plainly(name); return Object.keys(RIFFS).find(id => { const by = plainly(RIFFS[id][1]); return [RIFFS[id][0], RIFFS[id][0].replace(/ *\(.*/, '')].some(t => { t = plainly(t); return [n, m].some(x => x === t || x === t + by || x === by + t); }); }) || null; };
 /* how hard a meme is: how fast the hand moves (teeth), how many different notes, how wide, and the biggest jump. Set by the 12 riffs of the known sheet: it gives their order, but for one or two next to each other */
 const hardly = t => { if (t.hardly) return t.hardly; const p = t.parts.at(-1), N = C.pick(t, p), S = N.map(n => n.s), jump = Math.max(0, ...S.map((x, i) => i ? Math.abs(x - S[i - 1]) : 0)); return t.hardly = C.teeth(N, p.bpm) + new Set(S).size / 2 + (Math.max(...S) - Math.min(...S)) / 4 + jump / 5; };
 const memeLevel = t => RIFFS[t.song.meme]?.[2] || (h => h < 10 ? 1 : h < 13.9 ? 2 : h < 18.5 ? 3 : 4)(hardly(t));
@@ -235,6 +275,6 @@ class Tape {
   free() { this.stop(); this.a.removeAttribute('src'); URL.revokeObjectURL(this.url); }
 }
 
-const Own = {RIFFS, riff, riffs, riffOf, memeLevel, sorted, pack, unpack, addTapped, green, secOf, beatOf, speedAt, topLine, written, readMidi, readXml, readMxl, readChart, writeChart, open, likely, guessKey, label, toTune, lineUp, Shelf, Tape};
+const Own = {RIFFS, riff, riffs, riffOf, memeLevel, sorted, pack, unpack, addTapped, green, secOf, beatOf, speedAt, topLine, written, readMidi, readXml, readMxl, readChart, writeChart, open, isZip, openZip, together, sameName, likely, plainTune, guessKey, label, toTune, lineUp, Shelf, Tape};
 if (node) module.exports = Own; else window.SmithOwn = Own;
 }
