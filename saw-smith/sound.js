@@ -8,14 +8,16 @@ class Forge {
       this.noise = x.createBuffer(1, x.sampleRate, x.sampleRate); const d = this.noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       /* a saw sings almost a pure tone, slides into its notes and fades slowly */
       const g = x.createGain(), a = x.createOscillator(), b = x.createOscillator(), bg = x.createGain(), w = x.createOscillator(), wg = x.createGain();
-      g.gain.value = 0; bg.gain.value = .14; b.type = 'triangle'; w.frequency.value = 5.4; wg.gain.value = 0; a.connect(g); b.connect(bg).connect(g); w.connect(wg); wg.connect(a.detune); wg.connect(b.detune); g.connect(this.out); for (const o of [a, b, w]) o.start();
-      this.v = {g: g.gain, f: [a.frequency, b.frequency], w: wg.gain};
+      g.gain.value = 0; bg.gain.value = .14; b.type = 'triangle'; w.frequency.value = 5.4; wg.gain.value = 0; a.connect(g); b.connect(bg).connect(g); w.connect(wg); wg.connect(a.detune); wg.connect(b.detune); const s = x.createGain(); g.connect(s); s.connect(this.out); for (const o of [a, b, w]) o.start();
+      this.v = {g: g.gain, f: [a.frequency, b.frequency], w: wg.gain, s: s.gain};
     }
     if (this.x.state !== 'running') this.x.resume?.()?.catch?.(() => {});
   }
   get now() { return this.x ? this.x.currentTime : 0; }
   get late() { return this.x ? Math.min(.3, this.x.outputLatency || this.x.baseLatency || 0) : 0; }
   sing(m, t, len, first, wob) { if (!this.x) return; const {v} = this, hz = 440 * 2 ** ((m - 69) / 12); for (const f of v.f) first ? f.setValueAtTime(hz, t) : f.setTargetAtTime(hz, t, .025); v.g.setTargetAtTime(.3, t, .03); v.w.setTargetAtTime(0, t, .02); if (len > .7) v.w.setTargetAtTime(wob ? 48 : 24, t + (wob ? .2 : .3), .12); v.g.setTargetAtTime(.0001, t + len * .85, Math.min(.15, len * .18)); }
+  /* louder or softer, also in the middle of a note */
+  swell(to) { if (this.x) this.v.s.setTargetAtTime(to, this.now, .06); }
   hush() { if (!this.x) return; const {v} = this, t = this.now; for (const p of [v.g, v.w, ...v.f]) p.cancelScheduledValues(t); v.g.setTargetAtTime(0, t, .05); }
   /* one note to listen to. Gives back how long the mic should ignore it */
   ping(m) { this.wake(); if (!this.x) return 0; this.hush(); this.sing(m, this.now + .02, .9, true); return 1.35; }

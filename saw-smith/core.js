@@ -69,12 +69,21 @@ function ladder(notes, home) {
   for (const n of notes) if (!at.some(a => a[0] === n.m)) { const s = step(n.m, n.name), under = at.find(a => a[0] === n.m - 1), over = at.find(a => a[0] === n.m + 1); at.push([n.m, under && under[1] === s ? s + .25 : over && over[1] === s ? s - .25 : s]); }
   at.sort((a, b) => a[0] - b[0]); return m => { let i = 1; while (i < at.length - 1 && at[i][0] < m) i++; const [a, x] = at[i - 1], [b, y] = at[i]; return x + (y - x) * (m - a) / (b - a); };
 }
-/* where do goes so the tune sits on this saw. The nearest place to base that fits. ok is false when the tune is wider than the saw */
-function fit(notes, saw, base) {
-  const a = Math.min(...notes.map(n => n.s)), z = Math.max(...notes.map(n => n.s)); if (!saw) return {home: base, ok: true, a, z};
-  const first = Math.ceil(saw.lo - .2 - a), last = Math.floor(saw.hi + .4 - z);      // the lowest note is the one that has to feel comfortable
-  return first > last ? {home: Math.round((saw.lo + saw.hi) / 2 - (a + z) / 2), ok: false, a, z} : {home: clamp(base, first, last), ok: true, a, z};
+/* where a tune goes on this saw. P = the pitches of the part, as printed, E = those of the whole tune. It never asks for a note above the highest one this saw has really played, or under its lowest, and never writes one higher than the B over the staff, with one short line under it.
+   In this order: the printed key in some octave (its letters stay), or, if keys may change, the key nearest to it, first for the whole tune, so its parts stay together, then for this part. A part that's wider than the saw is folded: a note the saw can't reach is moved one octave, where it can.
+   letters: a song with a page of its own keeps its letters as long as folding reaches every note. octaves: with music, only whole octaves will do. by = moved on by the person, in half steps
+   Gives k, how far everything is moved, at(m), where printed pitch m ends up, moved and out, how many notes were folded and how many can't be reached in any octave */
+function seat(P, E, saw, {home = 0, letters = false, octaves = false, by = 0} = {}) {
+  const lo = saw.lo - .2, hi = Math.min(saw.hi, TOP + lower(saw)) + .4, OCT = [0, -12, 12, -24, 24, -36, 36], ANY = Array.from({length: 97}, (_, i) => i % 2 ? -(i + 1) / 2 : i / 2).filter(k => mod(home + k, 12) !== 6 /* do on F♯ needs six sharps and an E♯ */ || !mod(k, 12)), fits = (A, k) => Math.min(...A) + k >= lo && Math.max(...A) + k <= hi;
+  /* the octave in which note m can be played, nearest to where it is. null when there's none */
+  const fold = m => { for (const j of [0, -12, 12, -24, 24, -36, 36]) if (m + j >= lo && m + j <= hi) return m + j; return null; }, count = new Map(), tally = k => { let moved = 0, out = 0; for (const [m, n] of count) { const x = fold(m + k); if (x == null) out += n; else if (x !== m + k) moved += n; } return {k, moved, out}; }; for (const m of P) count.set(m, (count.get(m) || 0) + 1);
+  const find = L => { for (const A of [E, P]) { const k = L.find(k => fits(A, k)); if (k != null) return k; } }, best = L => L.map(tally).reduce((a, b) => b.out < a.out || b.out === a.out && b.moved < a.moved ? b : a);
+  let k = octaves ? find(OCT) : [E, P].reduce((k, A) => k ?? OCT.find(k => fits(A, k)) ?? (letters ? null : ANY.find(k => fits(A, k))), null);
+  if (k == null && letters) { const b = best(OCT); if (!b.out) k = b.k; else k = find(ANY); } k ??= best(octaves ? OCT : [...OCT, ...ANY]).k; k += by;
+  const near = m => { const x = fold(m); if (x != null) return x; let y = m; while (y > hi) y -= 12; while (y + 12 <= hi) y += 12; return y; }; return {...tally(k), at: m => near(m + k), reach: m => fold(m + k) != null};
 }
+/* small saws sound far above the staff. Then the tune is written one or two octaves lower: any octave counts, and the letters are the same. How far, in half steps. It goes by the saw alone, by the middle of its lowest octave, so all tunes and parts are written the same way */
+const TOP = 83, lower = saw => 12 * Math.max(0, Math.round(((saw.lo + Math.min(saw.hi, saw.lo + 12)) / 2 - 71) / 12));
 
 /* smooths what the mic hears. A saw wobbles on purpose, so it goes by the middle of the wobble: the average of the last fifth of a second */
 class Pitch {
@@ -111,15 +120,18 @@ class Hold {
    mode 'wait': the notes stop at the line until the right one is held. 'roll': they never stop, and each note only has to be found and held for part of its length.
    Being a bit early or late is always fine. There is no score for timing.
    A saw slides from note to note, so the window round each note is very wide: up to 1.2 half steps to each side. Only where the tune itself has another note close by is it narrower on that side, so one can't count for the other */
-/* by = 'saw', 'sing' or 'say'. Sing: any octave is right, because voices sit in different places, and the window is wider still. Say: only the moment counts, not the pitch */
+/* by = 'saw', 'sing' or 'say'. Saw and sing: any octave is right, because saws and voices sit in different places. Sing: the window is wider still. Say: only the moment counts, not the pitch */
 const WIDE = 1.2, SURE = .5, DEAD = .25;      // past half of a half step the next note is nearer, so that is only Close
 const WOB = .3;      // seconds of wobble that make a long note count as wobbled
+/* how loud the tune plays along: 1 is as loud as in Watch and hear it */
+const SOFT = .55, LOUD = 1.67;
 class Run {
-  constructor({notes, home, bpm, rate = 1, mode = 'wait', by = 'saw', own = by === 'sing', wary = false, clock = null}) {
+  constructor({notes, home, bpm, rate = 1, mode = 'wait', by = 'saw', own = by === 'sing', wary = false, clock = null, over8 = 0, arrow = 0, count = 0}) {
     this.clock = clock;      // for music: gives the beat the music is at. Without it the run keeps its own time
     this.home = home; this.by = by; this.cents = this.own = 0; this.finding = own ? new Hold(.5, 1) : null; this.easy = []; this.tried = 0; this.wary = wary; const wide = by === 'sing' ? 1.6 : WIDE, part = by === 'sing' ? .75 : .6;
-    this.mode = mode; this.bps = this.pace = bpm * rate / 60;      /* pace stays, bps can change on the way in a song of your own */ this.ear = new Pitch(); this.sway = new Sway(by === 'sing' ? .14 : .07); this.end = notes.end; this.t = 0; this.streak = 0; this.best = 0; this.stuck = 0; this.quiet = 0; this.over = false; this.pos = mode === 'wait' ? -1.5 : -clamp(Math.round(4 * this.bps), 2, 4);
-    const all = [...new Set(notes.map(n => n.s))], near = (s, way) => Math.min(...all.map(x => (x - s) * way).filter(x => x > 0), 99);
+    this.mode = mode; this.bps = this.pace = bpm * rate / 60;      /* pace stays, bps can change on the way in a song of your own */ this.ear = new Pitch(); this.sway = new Sway(by === 'sing' ? .14 : .07); this.end = notes.end; this.t = 0; this.streak = 0; this.best = 0; this.stuck = 0; this.quiet = 0; this.over = false; this.pos = mode === 'wait' ? -1.5 : -clamp(Math.round(4 * this.bps), 2, 4); /* another round: a count of so many beats, right up to the first note */ this.lead = 0; if (count) { this.lead = Math.floor(notes[0].t + .01); this.pos = this.lead - count; } this.from = this.pos;
+    this.over8 = over8; this.arrow = arrow;      // how far the saw sounds above what's written, in half steps, and how often the arrows by the clef were tapped: up 1, down -1
+    const all = [...new Set(notes.map(n => n.s))], near = (s, way) => Math.min(...all.map(x => by === 'saw' ? mod((x - s) * way, 12) : (x - s) * way).filter(x => x > 0), 99);
     this.notes = notes.map((n, i) => { const sec = n.d / this.bps; return {...n, i, m: home + n.s, up: Math.min(wide, near(n.s, 1) * part), down: Math.min(wide, near(n.s, -1) * part), heat: 0, need: mode === 'wait' ? clamp(sec * .6, .12, 1.2) : clamp(sec * .25, .1, .35), at: null, real: null, wait: 0, swung: 0, state: ''}; });
     this.wavy = this.notes.some(n => n.wob);
     /* the same note again straight away. One long note passes, because the mic can't tell bow strokes apart, but the page asks for one stroke each */
@@ -128,18 +140,25 @@ class Run {
   /* the note being asked for now */
   get target() { return this.mode === 'wait' ? this.notes.find(n => !n.state) : this.notes.find(n => !n.state && n.t + n.d > this.pos) || null; }
   hear(m) { this.ear.hear(this.t, m); if (m != null) this.sway.hear(this.t, m); }
-  /* the pitch as this note sees it: for a voice, moved to the octave nearest the note */
-  near(m, n) { return m == null || !n || this.by === 'saw' ? m : n.m + mod(m - this.cents - n.m + 6, 12) - 6; }
+  /* the pitch as this note sees it: moved to the octave nearest the note. For a voice, and for a saw too: small saws are high, and a note that's out of reach can be played an octave lower */
+  near(m, n) { return m == null || !n ? m : n.m + mod(m - this.cents - n.m + 6, 12) - 6; }
   /* singing: people carry a tune from whatever note they start on. So the song waits at its first note, and the first note that's held becomes it, in any octave. The whole tune moves there once, and stays. m = null keeps it where it is */
   /* own: how far between two notes this singer starts, set once by the first note, half a half step at most. Good, Dead on and the glow are judged from it. cents starts there too, but follows the singer along */
   settle(m) {
-    this.finding = null; if (m != null) { const first = Math.round(m); this.cents = this.own = m - first; const sung = first; let home = this.home + first - this.notes[0].m; home = 60 + mod(home, 12); const k = home - this.home; this.home = home; for (const n of this.notes) n.m += k; this.oct = 12 * Math.round((sung - this.notes[0].m) / 12); } this.up = null;
+    this.finding = null; if (m != null) { const first = Math.round(m); this.cents = this.own = m - first; const sung = first; let home = this.home + first - this.notes[0].m; home = 60 + mod(home, 12); const k = home - this.home; this.home = home; for (const n of this.notes) n.m += k; this.oct = 12 * Math.round((sung - this.notes[0].m) / 12); } this.up = null; for (const n of this.notes) n.held = 0;
     if (this.mode === 'roll') this.pos = this.notes[0].t - clamp(Math.round(4 * this.bps), 2, 4); this.found = true;
   }
+  /* the arrows by the clef: the whole tune one octave up or down, in the middle of playing. The tune playing along never comes down onto the pitch the person may still be playing */
+  octave(d) { this.arrow += d; this.home += 12 * d; for (const n of this.notes) { n.m += 12 * d; n.held = 0; } this.up = null; }
   /* Keep rolling: the pitch at which the game plays note n along: an octave or more above the person, so the mic can tell the two apart (see Apart in voice.js). Only once a singer has settled on where the tune goes */
-  along(n) { const O = this.oct || 0, least = this.by === 'say' ? 79 : 62; if (this.up == null) { this.up = 12; const low = Math.min(...this.notes.map(n => n.m)) + O; while (low + this.up < least) this.up += 12; } return n.m + this.own + O + this.up; }
+  along(n) { const O = this.over8 + (this.oct || 0), least = this.by === 'say' ? 79 : 62; if (this.up == null) { this.up = 12; const low = Math.min(...this.notes.map(n => n.m)) + O - 12 * this.arrow; while (low + this.up < least) this.up += 12; this.up0 = this.up; this.up += 12 * Math.max(0, -this.arrow); } return n.m + this.own + O + this.up; }
+  /* how long the tune holds note n, in beats. Before a leap of just that size it lets go early: its tone lies right on the note leaped to, and while it's in the room, that note is cut out of the mic with it */
+  hold(n) { if (n.held) return n.held; this.along(n); const s = this.bps, hides = [1, 2, 3].some(k => { const b = this.notes[n.i + k]; return b && (b.t - n.t - n.d) / s < .5 && [this.up, this.up0].some(u => Math.abs(n.m + u - b.m) < 1.5); }); return n.held = this.by !== 'say' && hides ? Math.max(n.d * .4, n.d - .45 * s) : n.d; }
+  /* the tune playing along is soft, and sings out from a note that's hit properly until one is missed. A close one changes nothing, because it may have been its neighbour.
+     over = how loud the person comes in, against the tune: it only gets so loud that a quiet singer doesn't drown in it. With headphones on there's no tune in the mic, so then it goes all the way */
+  swell(done, over = 9) { for (const n of done) if (n.state !== 'hit') this.lift = SOFT; else if (this.by === 'say' || n.how !== 'close') { const was = this.lift ?? SOFT, to = clamp(was * over / .25, 1, LOUD); this.lift = was > SOFT ? Math.max(was, (was + to) / 2) /* it never sinks while the notes are hit, or it would sound like doing worse */ : 1; } return this.lift ?? SOFT; }
   /* the pitches the speaker is still making now, or was a moment ago: the sound takes a while to get out and back in */
-  tones() { if (this.finding) return []; const P = this.pos, a = P - .7 * this.bps, b = P + .1 * this.bps; return [...new Set(this.notes.filter(n => (n.t < b || !n.i) && n.t + n.d > a).map(n => this.along(n)))]; }
+  tones() { if (this.finding) return []; const P = this.pos, a = P - .7 * this.bps, b = P + .1 * this.bps; return [...new Set(this.notes.filter(n => (n.t < b || !n.i) && n.t + this.hold(n) > a).map(n => this.along(n)))]; }
   in(p, n) { const m = this.near(p, n), more = this.by === 'sing' && this.mode === 'wait' ? clamp((n.wait - 3) * .25, 0, 1.2) : 0; return m != null && m - n.m <= n.up + more && n.m - m <= n.down + more; }      // singing at your own pace: after three seconds of trying, the window slowly opens, so nobody gets stuck
   /* the way the pitch travels: flat on each note, then an easy slide that lands on the next one just as it starts */
   way(pos) {
@@ -194,6 +213,8 @@ class Run {
     n = this.lit && this.lit.till > this.t ? this.lit.n : this.target; if (!this.over && this.pos >= this.end + (this.mode === 'wait' ? .6 : 1) && this.notes.every(x => x.state)) this.over = true;
     return {m: this.lit?.till > this.t ? n.m : null, on: this.lit?.till > this.t, n, early: !!n && !n.state && n.t - this.pos > .3, off: null, travel: false, done};
   }
+  /* how a round went, as a share of 1. Only the notes count, never the timing: 1 for dead on, a bit less for good, less again for close, nothing for a miss. At your own pace a note that took long to find counts for less */
+  mark() { return this.notes.reduce((s, n) => s + (n.state !== 'hit' ? 0 : (this.by === 'say' ? 1 : {dead: 1, good: .95, close: .75}[n.how] ?? .75) * (this.mode === 'wait' && n.wait > 2 ? .8 : 1)), 0) / this.notes.length; }
   skip() { if (this.finding) return this.settle(null); const n = this.target; if (n) { this.finish(n, 'skip'); this.pos = Math.max(this.pos, n.t + n.d); this.stuck = 0; } return n; }
   /* how it went, without a word about timing */
   sum() {
@@ -205,6 +226,13 @@ class Run {
     return {all: N.length, hit: hit.length, dead: hit.filter(n => n.dead).length, solid: hit.filter(n => n.how !== 'close').length, best: this.best, off, long: N.filter(n => n.wob).length, swung: N.filter(n => n.wob && n.swung >= WOB).length, hard: keep(worst(Object.values(by))), pair: keep(worst(Object.values(two)))};
   }
 }
+/* the words of a song, [beat, syllable], in lines short enough for a phone. A line ends where the text does: at a comma or a full stop, or before it gets too long. A dash at the end means the word goes on */
+function verses(words, most = 37) {
+  const L = []; let l = null, n = 0; words.forEach(([t, w], i) => { const more = /.-$/.test(w) && words[i + 1], next = more && words[i + 1][1], inside = i && /.-$/.test(words[i - 1][1]), real = more && (/^a-$/i.test(w) && !inside && /^(go-|going|been|gwine)/.test(next) || /^eyed/i.test(next) || next.replace(/\W/g, '') === w.slice(0, -1)) /* a-going, Cotton-eyed, day-day keep their dash */, text = more && !real ? w.slice(0, -1) : w; let whole = 0; for (let k = i; words[k]; k++) { whole += words[k][1].replace(/-$/, '').length; if (!/.-$/.test(words[k][1])) break; }
+    if (!l || !inside && (/[,.!?;:]$/.test(l.at(-1).w) || n + whole > most || n > 15 && /^[A-Z]/.test(w) && !/^I\b/.test(w))) { L.push(l = []); n = 0; } l.push({t, w: text, gap: !inside && l.length > 0}); n += text.length + (inside ? 0 : 1); }); return L;
+}
+/* a mark as a letter */
+const GRADES = [[.97, 'A+'], [.9, 'A'], [.85, 'A−'], [.8, 'B+'], [.75, 'B'], [.7, 'B−'], [.63, 'C+'], [.56, 'C'], [.5, 'C−'], [0, 'D']], letter = x => GRADES.find(g => x >= g[0] - 1e-6)[1];
 /* how hard a part is on a saw at full speed, 1 to 10. Three things: how quickly the hand has to move (half steps a second, with the hardest fifth left out; the same note again counts as 1.8, because a saw rings on and has to be stopped), how many notes come in the busiest three seconds, and how wide it is. The first 8 notes of the Canon are a 1 */
 function teeth(notes, bpm) {
   const beat = 60 / bpm, move = [], S = notes.map(n => n.s); let busy = 0;
@@ -216,16 +244,21 @@ function teeth(notes, bpm) {
 /* easier: the tune's own notes, only fewer. Wherever two notes come too fast after each other, the one that matters less goes: the one off the beat, the shorter one, the one that only repeats or passes by. The last note always stays, and each note lasts until the next one that's left.
    It tries for .38 seconds between notes, then .33, then .28, and takes the first where you can still hear which tune it is: two thirds of its pitches are there, its highest and lowest too (in a tune of more than 7 pitches one of those may go), no note is repeated more than in the tune itself, and half of the notes are left (for .28, a third). null when none will do, or when that changes little */
 const strings = N => { let run = 1, most = 1; N.forEach((n, i) => { run = i && n.s === N[i - 1].s ? run + 1 : 1; most = Math.max(most, run); }); return most; };
-function easier(N, bar, bpm) {
+function easier(N, bar, bpm, tries = [.38, .33, .28], any = false) {
   const sec = 60 / bpm, half = bar % 2 ? 0 : bar / 2, beat = t => { const r = mod(t + .01, bar) - .01, on = x => Math.abs(mod(r + .01, x) - .01) < .02; return Math.abs(r) < .02 ? 3 : half && on(half) ? 2.4 : on(1) ? 1.8 : on(.5) ? .8 : 0; }, S = N.map(n => n.s), hi = Math.max(...S), lo = Math.min(...S), pitches = L => new Set(L.map(n => n.s)).size;
-  for (const least of [.38, .33, .28]) {
+  for (const least of tries) {
     const L = N.map(n => ({n, w: beat(n.t) + Math.min(1.5, n.d * sec / least)})), worth = i => { const a = L[i - 1]?.n.s, b = L[i].n.s, z = L[i + 1]?.n.s; return L[i].w + (b === hi || b === lo ? 1.3 : 0) + (a === b || z === b ? -.9 : (b - a) * (z - b) < 0 ? .6 : 0); };
     for (;;) { let g = least - .004, at = -1; for (let i = 1; i < L.length; i++) { const d = (L[i].n.t - L[i - 1].n.t) * sec; if (d < g) { g = d; at = i; } } if (at < 0) break; const a = at - 1, drop = at === L.length - 1 ? a : worth(a) < worth(at) ? a : at; L.splice(drop, 1); }
     /* a note on a bar line that has room again comes back. If the first note or one on a bar line is still missing, this won't do (the fact checker's rule) */
     for (const n of N) if (beat(n.t) === 3 && !L.some(x => x.n === n)) { const i = L.findIndex(x => x.n.t > n.t), a = L[i < 0 ? L.length - 1 : i - 1], z = i < 0 ? null : L[i]; if ((!a || (n.t - a.n.t) * sec >= least - .004) && (!z || (z.n.t - n.t) * sec >= least - .004)) L.splice(i < 0 ? L.length : i, 0, {n, w: 0}); }
     const stay = new Set(L.map(x => x.n)), out = []; if (N.some((n, i) => (!i || beat(n.t) === 3) && !stay.has(n))) continue; for (const n of N) { const l = out.at(-1); if (stay.has(n)) out.push({...n}); else if (l && n.t - l.t - l.d < .05) l.d = n.t + n.d - l.t; } out.end = N.end;
-    if (out.length > N.length * .85) return null; if (out.length > 3 && out.length >= N.length * (least > .3 ? .5 : .3) && pitches(out) >= Math.max(3, pitches(N) * .65) && [hi, lo].filter(s => !out.some(n => n.s === s)).length <= (pitches(N) > 7 ? 1 : 0) && strings(out) <= Math.max(2, strings(N))) return out;
+    if (any) return out; if (out.length > N.length * .85) return null; if (out.length > 3 && out.length >= N.length * (least > .3 ? .5 : .3) && pitches(out) >= Math.max(3, pitches(N) * .65) && [hi, lo].filter(s => !out.some(n => n.s === s)).length <= (pitches(N) > 7 ? 1 : 0) && strings(out) <= Math.max(2, strings(N))) return out;
   } return null;
+}
+/* for a saw: sheets for a piano or a singer strike the same note again and again, a saw rings on. So the quick notes go, the same note again in one bar becomes one long one, and a note lasts until the next, with only short rests filled. null when that changes nothing */
+function flow(N, bar, bpm, join = true) {
+  const out = []; for (const n of easier(N, bar, bpm, [.24], true) || N) { const l = out.at(-1), end = l && l.t + l.d; if (join && l && l.s === n.s && n.t - end < .51 && Math.floor(l.t / bar + .01) === Math.floor(n.t / bar + .01)) l.d = n.t + n.d - l.t; else { if (l && n.t - end > .01 && n.t - end < 1.01) l.d = n.t - l.t; out.push({...n}); } }
+  out.end = N.end; return out.length > 1 && (out.length < N.length || out.some((n, i) => n.d !== N[i].d)) ? out : null;
 }
 /* harder: every note as written, and the long ones want a wobble (vibrato). Long: over 1.2 seconds, or much longer than the rest. null when there's none */
 function harder(N, bpm) { const sec = 60 / bpm, D = N.map(n => n.d).sort((a, b) => a - b), mid = D[D.length >> 1], out = N.map(n => n.d * sec >= 1.2 || n.d >= mid * 2.5 && n.d * sec >= .8 ? {...n, wob: true} : n); out.end = N.end; return out.some(n => n.wob) ? out : null; }
@@ -239,6 +272,6 @@ class Sway {
   }
 }
 /* a person talking is under this pitch: about 330 Hz */
-const TALK = 64, C = {TALK, easier, harder, Sway, read, homeOf, teeth, pick, spell, moved, tonicOf, loud, both, step, keyOf, sign, write, pieces, trios, ladder, fit, Pitch, Hold, Run, name: m => NAMES[mod(Math.round(m), 12)], sing: s => SING[mod(s, 12)], clamp};
+const TALK = 64, C = {TALK, SOFT, LOUD, easier, flow, harder, Sway, read, homeOf, teeth, pick, spell, moved, tonicOf, loud, both, step, keyOf, sign, write, pieces, trios, ladder, seat, lower, TOP, letter, verses, Pitch, Hold, Run, name: m => NAMES[mod(Math.round(m), 12)], sing: s => SING[mod(s, 12)], clamp};
 if (typeof window !== 'undefined') window.SmithCore = C; if (typeof module !== 'undefined') module.exports = C;
 })();

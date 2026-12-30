@@ -124,12 +124,43 @@ function toTune(song, id) {
   const row = n => [n.t, n.d, n.m, label(n.m - home), C.sing(n.m - home), n.name || C.spell(n.m, {home, tonic})], end = Math.max(...N.map(n => n.t + n.d)), bars = Math.ceil(end / bar - .01), from = Math.floor(N[0].t / bar + .01);
   const cut = (id, name, a, z) => { const P = N.filter(n => n.t >= a * bar - .01 && n.t < z * bar - .01), last = Math.max(...P.map(n => n.t + n.d)); return {id, name, bpm: Math.round(speedAt(song.bpms, P[0].t)), from: a * bar, end: Math.max(Math.min(z * bar, Math.ceil(end / bar) * bar), last) - a * bar, notes: P.map(n => { const r = row(n); r[0] = tidy(r[0] - a * bar); return r; })}; };
   /* pieces to learn one at a time: 8 bars each, or more in a long song */
-  const parts = []; let step = 8; while ((bars - from) / step > 11) step *= 2; if (bars - from > step) for (let a = from; a < bars; a += step) { const z = Math.min(bars, a + step); if (N.filter(n => n.t >= a * bar - .01 && n.t < z * bar - .01).length > 1) parts.push(cut('b' + a, `${a + 1} to ${z}`, a, z)); }
-  parts.push(cut('whole', 'Whole song', from, bars)); return {id, link: null, cat: 'custom', name: song.title, by: song.artist, game: '', bar, home, parts, own: true, song};
+  const parts = []; let step = song.meme && bars - from <= 16 ? 1e9 : 8; while ((bars - from) / step > 11) step *= 2; if (bars - from > step) for (let a = from; a < bars; a += step) { const z = Math.min(bars, a + step); if (N.filter(n => n.t >= a * bar - .01 && n.t < z * bar - .01).length > 1) parts.push(cut('b' + a, z - a > 1 ? `${a + 1} to ${z}` : `${z}`, a, z)); }
+  parts.push(cut('whole', song.meme && !parts.length ? 'The riff' : 'Whole song', from, bars)); return {id, link: null, cat: song.meme ? 'memes' : 'custom', name: song.title, by: song.artist, game: '', bar, home, parts, own: true, song};
 }
 
+/* ---------- riffs for the memes ---------- */
+/* only names, levels and speeds, no notes: those come from a person's own sheet, read on their own device. In order from easy to hard */
+const RIFFS = {'tiger': ["Eye of the Tiger", "Survivor", 1, 109], 'smoke': ["Smoke on the Water", "Deep Purple", 1, 114], 'iron-man': ["Iron Man", "Black Sabbath", 1, 70], 'epic-sax': ["Epic Sax Guy (Run Away)", "SunStroke Project and Olia Tira", 2, 130], 'all-star': ["All Star", "Smash Mouth", 2, 104], 'whats-up': ["What's Up", "4 Non Blondes", 2, 134], 'dragostea': ["Dragostea Din Tei", "O-Zone", 2, 130], '7th-element': ["7th Element", "Vitas", 2, 129.6], 'never-gonna': ["Never Gonna Give You Up", "Rick Astley", 3, 113], 'crab-rave': ["Crab Rave", "Noisestorm", 3, 125], 'cotton-rednex': ["Cotton Eye Joe", "Rednex", 3, 132], 'mii': ["Mii Channel theme", "Nintendo, Kazumi Totaka", 3, 114], 'careless': ["Careless Whisper", "George Michael", 4, 76], 'crazy-frog': ["Crazy Frog (Axel F)", "Crazy Frog", 4, 138], 'megalovania': ["Megalovania", "Toby Fox", 4, 120]};
+/* a sheet with many riffs on it: every line is one, or more. One known page plan, by its number of lines: [line, from beat, to beat, which riff, which staff if not the top one, times how much the speed goes]. Careless Whisper is written there with every note twice as long, so its beats go twice as fast. Lines that lost their clef or a staff line in the picture are left out */
+const PLANS = {20: [[0, 0, 8, 'crab-rave'], [0, 8, 16, 'never-gonna'], [3, 6.5, 16, 'megalovania'], [4, 0, 99, 'epic-sax'], [5, 0, 99, 'mii'], [6, 0, 99, 'dragostea'], [7, 0, 16, 'careless', 0, 2], [9, 0, 99, 'smoke'], [10, 0, 99, 'tiger'], [11, 0, 99, 'crazy-frog'], [12, 0, 8, 'iron-man', 1], [14, 0, 99, 'cotton-rednex']]};
+/* a page has a plan only when it really is that page: the number of notes on each line, how many staffs it has, and how many sharps or flats stand at its start (keys, null = not to be trusted there) tell it from any other song. If those are misread, the notes are wrong too. Up to five lines may be missing, extra or read differently, as in a screenshot. A riff on one of those is left out, so nothing wrong comes in.
+   Gives, for each line of the plan, the line that was read, or null. When a line is missing, its neighbour may have about as many notes and slip into its place. So a line only counts when it can't go anywhere else: every other row of lines that's as long puts the same one there */
+const LOOKS = {20: {notes: [38, 6, 13, 35, 22, 27, 30, 29, 19, 14, 11, 25, 19, 21, 15, 17, 24, 18, 16, 11], staffs: '11111111111122111111', keys: [-1, null, null, -2, 3, 3, 0, -1, null, -2, 1, -4, 1, 1, 2, 2, 2, 1, 1, 1]}}, FEW = 5;
+const asPlanned = (lines, N, {notes, staffs, keys}) => {
+  const n = lines.length; if (Math.abs(n - N) > 4) return null; const fits = (i, j) => { const s = lines[j]; return !!s && s.tracks.length === +staffs[i] && (keys[i] == null || s.key === keys[i]) && Math.abs(s.tracks[0].notes.length - notes[i]) <= Math.max(2, notes[i] * .15); }, grid = () => Array.from({length: N + 1}, () => Array(n + 1).fill(0)), on = grid(), upTo = grid();
+  /* the longest row from here on, and up to here */
+  for (let i = N; i--;) for (let j = n; j--;) on[i][j] = Math.max(on[i + 1][j], on[i][j + 1], fits(i, j) ? 1 + on[i + 1][j + 1] : 0);
+  for (let i = 1; i <= N; i++) for (let j = 1; j <= n; j++) upTo[i][j] = Math.max(upTo[i - 1][j], upTo[i][j - 1], fits(i - 1, j - 1) ? 1 + upTo[i - 1][j - 1] : 0);
+  const most = on[0][0]; if (most < N - FEW) return null; const unsure = n !== N && most < n /* lines missing, and others misread: then looking like one more line of the plan is enough to stay out */, could = (i, j) => fits(i, j) && (unsure || upTo[i][j] + 1 + on[i + 1][j + 1] === most), all = [...Array(N).keys()], seen = [...Array(n).keys()];
+  return all.map(i => { const J = seen.filter(j => could(i, j)); const gone = i - J[0]; /* so many lines too few: none should have moved up by more */ if (J.length !== 1 || gone < Math.min(0, N - n) || gone > Math.max(0, N - n) || all.some(k => k !== i && could(k, J[0]))) return null; return lines[J[0]]; });
+};
+/* one riff out of notes that were read: the beats a to z of them */
+function riff(s, a, z, id, title, k = 0, fast = 1) {
+  const t = s.tracks[k], R = RIFFS[id], from = Math.floor(a / s.bar + 1e-6) * s.bar, notes = t ? t.notes.filter(n => n.t >= a - .01 && n.t < z - .01).map(n => ({t: tidy(n.t - from), d: tidy(Math.min(n.d, z - n.t)), m: n.m, name: n.name})) : []; if (notes.length < 2) return null;
+  return {song: {title: R ? R[0] : title, artist: R ? R[1] : '', music: '', start: 0, bpms: [[0, R ? R[3] * fast : s.bpms[0][1]]], bar: s.bar, key: s.key, notes, tapped: true, meme: id || true}, pic: t.score && notes.length === t.notes.length ? {score: t.score, strips: t.strips} : null};
+}
+/* all the riffs of a sheet that has its own plan, or null. lines = a song for each line of the sheet, or null where nothing could be read */
+const riffs = lines => { for (const [N, look] of Object.entries(LOOKS)) { const P = asPlanned(lines, +N, look); if (!P) continue; const no = [], L = PLANS[N].map(([i, a, z, id, k, fast]) => { const r = P[i] && riff(P[i], a, z, id, '', k, fast); if (!r) no.push(RIFFS[id][0]); return r; }).filter(Boolean); L.no = no; if (L.length) return L; } return null; };
+/* which known riff a song is, by its name: "All Star.pdf" -> all-star */
+const plainly = t => String(t || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]/g, ''), riffOf = name => { const n = plainly(name); return n.length < 3 ? null : Object.keys(RIFFS).find(id => n.includes(plainly(RIFFS[id][0].replace(/ *\(.*/, '')))) || null; };
+/* how hard a meme is: how fast the hand moves (teeth), how many different notes, how wide, and the biggest jump. Set by the 12 riffs of the known sheet: it gives their order, but for one or two next to each other */
+const hardly = t => { if (t.hardly) return t.hardly; const p = t.parts.at(-1), N = C.pick(t, p), S = N.map(n => n.s), jump = Math.max(0, ...S.map((x, i) => i ? Math.abs(x - S[i - 1]) : 0)); return t.hardly = C.teeth(N, p.bpm) + new Set(S).size / 2 + (Math.max(...S) - Math.min(...S)) / 4 + jump / 5; };
+const memeLevel = t => RIFFS[t.song.meme]?.[2] || (h => h < 10 ? 1 : h < 13.9 ? 2 : h < 18.5 ? 3 : 4)(hardly(t));
+/* easiest first. The known ones keep their order, any other goes in front of the first one of its level that's harder */
+const sorted = T => { const ids = Object.keys(RIFFS), L = T.filter(t => RIFFS[t.song.meme]).sort((a, b) => ids.indexOf(a.song.meme) - ids.indexOf(b.song.meme)); for (const t of T.filter(t => !RIFFS[t.song.meme]).sort((a, b) => hardly(a) - hardly(b))) { const v = memeLevel(t), i = L.findIndex(o => memeLevel(o) > v || memeLevel(o) === v && hardly(o) > hardly(t)); L.splice(i < 0 ? L.length : i, 0, t); } return L; };
+
 /* ---------- your green notes ---------- */
-/* the notes a person tapped in by ear on the song page (songs.js there) stand in this browser under sawsongs.v1: {notes: {'engel/intro': [{t, d, m}]}, home: {engel: 62}}. Each song that has some becomes a tune here, with the song's own name, speed and parts from ../songs-data.js (SONGS). Only read, never changed */
+/* the notes a person tapped in by ear on the song page (songs.js there) stand in this browser under sawsongs.v1: {notes: {'engel/intro': [{t, d, m}]}, home: {engel: 62}}. Each song that has some becomes a tune here, with the song's own name, speed and parts from ../songs-data.js (SONGS). Only read here. The one time the game adds to them is when a file from another device brings some (addTapped) */
 const slug = t => t.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');      // the same as slug and doOf in the song page's snip.js
 const doOf = key => { const [, l, sign, how] = /^([A-G])([#b]?)\s*(m|minor|dorian)?/.exec(key || 'D') || [0, 'D', '', ''], own = 66 + mod(LET[l] + (sign === '#' ? 1 : sign === 'b' ? -1 : 0) + 6, 12), up = own + 3; return how === 'dorian' ? own - 2 : how ? up > 74 ? up - 12 : up : own; };
 function green(kept, songs) {
@@ -169,6 +200,22 @@ class Shelf {
   async drop(id) { this.mem.delete(id); try { await this.go('readwrite', s => s.delete(id)); } catch {} }
 }
 
+/* ---------- all your songs in one file ---------- */
+/* own songs live in one browser. To take them to another device they go into one file: a line with a name, a line with everything but the music, then the music files as they are. The other device opens that file under Add a song */
+const MAGIC = 'SAWSONGS1', b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); }, un64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+/* green = the notes tapped in by ear on the song page, as that page keeps them: {notes: {'engel/intro': [{t, d, m}]}, home: {engel: 62}} */
+const GREEN = /^[a-z0-9-]{1,60}\/[a-z0-9-]{1,60}$/, tapped = g => { const N = {}, H = {}, num = Number.isFinite; for (const [k, L] of Object.entries(g?.notes || {})) if (GREEN.test(k) && Array.isArray(L) && L.length && L.length < 5000 && L.every(n => n && num(n.t) && num(n.d) && num(n.m) && n.t >= 0 && n.t < 4000 && n.d > 0 && n.d < 400 && n.m >= 24 && n.m <= 108)) N[k] = L.map(({t, d, m}) => ({t, d, m})); for (const [k, h] of Object.entries(g?.home || {})) if (/^[a-z0-9-]{1,60}$/.test(k) && num(h) && Object.keys(N).some(n => n.startsWith(k + '/'))) H[k] = h; return Object.keys(N).length ? {notes: N, home: H} : null; };
+/* the ones from another device beside the ones here. What's tapped in here always stays: only parts with nothing in them are filled. Gives how many songs got something */
+const addTapped = (here, g) => { const out = {...here, notes: {...here?.notes}, home: {...here?.home}}, got = new Set(); for (const [k, L] of Object.entries(g?.notes || {})) if (!out.notes[k]?.length) { out.notes[k] = L; got.add(k.split('/')[0]); } for (const id of got) if (out.home[id] == null && g.home?.[id] != null) out.home[id] = g.home[id]; return {kept: out, n: got.size}; };
+function pack(rows, green = null) { const music = rows.map(r => r.music).filter(Boolean), head = rows.map(r => ({...r, music: r.music ? {size: r.music.size, type: r.music.type || '', name: r.music.name || 'music'} : null})); if (tapped(green)) head.push({green: tapped(green)}); return new Blob([MAGIC + '\n' + JSON.stringify(head, (k, v) => ArrayBuffer.isView(v) ? {b64: b64(new Uint8Array(v.buffer, v.byteOffset, v.byteLength)), of: v.constructor.name} : v) + '\n', ...music], {type: 'application/octet-stream'}); }
+/* gives the songs, or null when it's some other file. Only what a song is made of is taken over, and a broken one is left out */
+async function unpack(file) {
+  if (await file.slice(0, MAGIC.length + 1).text() !== MAGIC + '\n') return null; let at = MAGIC.length + 1, line = [], done = false; const start = at; while (!done && at < file.size) { const u = new Uint8Array(await file.slice(at, at + 65536).arrayBuffer()), i = u.indexOf(10); line.push(i < 0 ? u : u.subarray(0, i)); at += i < 0 ? u.length : i; done = i >= 0; } if (!done) return [];
+  let rows; try { rows = JSON.parse(await file.slice(start, at).text(), (k, v) => v && typeof v === 'object' && typeof v.b64 === 'string' ? (v.of === 'Uint8ClampedArray' ? new Uint8ClampedArray(un64(v.b64)) : un64(v.b64)) : v); } catch { return []; } at++; const out = [], num = Number.isFinite; out.green = null;
+  for (const r of Array.isArray(rows) ? rows : []) { if (r?.green) { out.green = tapped(r.green); continue; } const m = r?.music, size = m && num(m.size) ? m.size : 0; let music = null, cut = false; if (size) { if (!(at + size <= file.size)) out.cut = cut = true /* the file ends too soon: this song counts as old, so the whole file can still bring its music */; else { const bit = file.slice(at, at + size, String(m.type)); try { music = new File([bit], String(m.name), {type: String(m.type)}); } catch { music = bit; } } at += size; }
+    const g = r?.song; if (!/^own-[\w-]{1,40}$/.test(r?.id) || !g || !Array.isArray(g.notes) || !g.notes.length || !g.notes.every(n => num(n.t) && num(n.d) && num(n.m) && (n.name == null || /^[A-G][♯♭]?$/.test(n.name))) || !Array.isArray(g.bpms) || !g.bpms.every(b => num(b[0]) && num(b[1]) && b[1] > 0) || !num(g.bar)) continue; out.push({id: r.id, song: {...g, title: String(g.title || 'My song').slice(0, 60), artist: String(g.artist || '')}, music, sheet: r.sheet || null, added: num(r.added) ? r.added : 0, saved: cut ? 1 : num(r.saved) ? r.saved : 0}); } return out;
+}
+
 /* ---------- the music ---------- */
 /* plays the person's own sound file and says where it is. The browser only reports the time in steps, so in between it's worked out from the clock */
 class Tape {
@@ -183,9 +230,11 @@ class Tape {
     const guess = this.pos + dt * this.rate; if (a.currentTime === this.seen) return this.pos = guess; this.seen = a.currentTime; const off = a.currentTime - guess; return this.pos = Math.abs(off) > .15 ? a.currentTime : guess + off * .12;
   }
   stop() { this.on = false; this.a.pause(); }
+  /* back to the start, for the next round */
+  rewind() { this.stop(); try { this.a.currentTime = 0; } catch {} }
   free() { this.stop(); this.a.removeAttribute('src'); URL.revokeObjectURL(this.url); }
 }
 
-const Own = {green, secOf, beatOf, speedAt, topLine, written, readMidi, readXml, readMxl, readChart, writeChart, open, likely, guessKey, label, toTune, lineUp, Shelf, Tape};
+const Own = {RIFFS, riff, riffs, riffOf, memeLevel, sorted, pack, unpack, addTapped, green, secOf, beatOf, speedAt, topLine, written, readMidi, readXml, readMxl, readChart, writeChart, open, likely, guessKey, label, toTune, lineUp, Shelf, Tape};
 if (node) module.exports = Own; else window.SmithOwn = Own;
 }

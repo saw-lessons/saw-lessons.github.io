@@ -38,11 +38,11 @@ async function open(files, tell, had = []) {
 const nameOf = n => { const t = (n || '').replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim(); return !t || /^(img|image|photo|pic|picture|screen ?shot|scan|pxl|dsc|download|document|doc)?[\s\d.()]*$/i.test(t) || /^(screenshot|pxl|img|whatsapp)\b/i.test(t) ? '' : t; };
 /* the staffs of every line of music, put into parts: the first staff of each line, the second, ... */
 function songOf(G) {
-  const R = (node ? require('./read.js') : self.SmithRead); G = G.map(g => g.map(q => ({...q, M: R.opening(q.M)}))); const most = Math.max(...G.map(g => g.length)), tracks = [];
+  const R = (node ? require('./read.js') : self.SmithRead); G = R.agree(G.map(g => g.map(q => ({...q, M: R.opening(q.M)})))); const most = Math.max(...G.map(g => g.length)), tracks = [];
   /* a line of music with fewer staffs than the others, like a piano's bars before the singer starts: the clefs say which ones are there, and if they can't, it's the lowest */
   const clef = q => q.M.find(m => m.k === R.K.clef)?.v ?? -1, full = G.filter(g => g.length === most), usual = Array.from({length: most}, (_, i) => { const n = {}; for (const g of full) n[clef(g[i])] = (n[clef(g[i])] || 0) + 1; return +Object.keys(n).sort((a, b) => n[b] - n[a])[0]; });
   const from = G.map(g => { let best = 0, top = -1; for (let o = 0; o <= most - g.length; o++) { const v = g.filter((q, i) => clef(q) === usual[i + o]).length; if (v >= top) { top = v; best = o; } } return best; });
-  for (let i = 0; i < most; i++) { const L = G.map((g, n) => g[i - from[n]]).filter(Boolean); if (i && L.length < G.length / 3) continue; const score = R.build(L.map(q => q.M)); /* bars of silence before the first note are left out */ while (score.bars.length && !score.bars[0].items.some(m => !m.r)) score.bars.shift(); if (!score.bars.length) continue; const {notes} = R.lay(score); if (notes.length < 2) continue; tracks.push({name: most === 1 ? 'The sheet' : most === 2 ? ['Top line', 'Bottom line'][i] : `Line ${i + 1} from the top`, notes, score, strips: L.map(({img, w}) => ({img, w}))}); }
+  for (let i = 0; i < most; i++) { const L = G.map((g, n) => g[i - from[n]]).filter(Boolean); if (i && L.length < G.length / 3) continue; const score = R.build(R.clefs(L.map(q => ({...q}))).map(q => q.M)); /* bars of silence before the first note are left out */ while (score.bars.length && !score.bars[0].items.some(m => !m.r)) score.bars.shift(); if (!score.bars.length) continue; if (L.some(q => q.tiny)) score.tiny = true; const {notes} = R.lay(score); if (notes.length < 2) continue; tracks.push({name: most === 1 ? 'The sheet' : most === 2 ? ['Top line', 'Bottom line'][i] : `Line ${i + 1} from the top`, notes, score, strips: L.map(({img, w}) => ({img, w}))}); }
   if (!tracks.length) return null; const s = tracks[0].score; return {title: '', artist: '', bpms: [[0, 90]], bar: s.bar, key: s.key, tracks, groups: G, sheet: true};
 }
 
@@ -56,8 +56,8 @@ class Mend {
   /* where a note's head sits, in rows of the strip. low = the number of the bottom line's note, kept from the reading */
   row(m) { if (m.r) return 64; const l = m.name ? LET.indexOf(m.name[0]) : PC.indexOf(((m.m % 12) + 12) % 12), a = m.name?.[1] === '♯' ? 1 : m.name?.[1] === '♭' ? -1 : 0, d = l < 0 ? 0 : 7 * ((m.m - a - PC[l]) / 12 - 1) + l; return l < 0 ? 80 - m.at[2] * 4 : 80 - (d - m.at[3]) * 4; }
   unsure(f) { if (f.m.ok) return false; if (f.m.sure < DOUBT || this.odd.includes(f.i)) return true; /* the same note again, shorter than the one before it: the arc that ties the two is easily missed */ const B = this.score.bars, p = f.j ? B[f.i].items[f.j - 1] : B[f.i - 1]?.items.at(-1); return !f.m.r && !f.m.tie && !!p && !p.r && !p.ok && p.m === f.m.m && p.l > f.m.l; }
-  /* a hand-drawn, faded or crowded page: the reader wasn't sure of more than a third of its notes. Mended notes don't count, so it goes away as they are fixed */
-  get hard() { const N = this.flat.filter(f => !f.m.r); return N.filter(f => !f.m.ok && f.m.sure < DOUBT).length > N.length / 3; }
+  /* a hand-drawn, faded or crowded page: the reader wasn't sure of nearly a quarter of its notes. (Tried on six real pages in 21 sizes each: it shows for The Swan with its piano whenever more than a fifth comes out wrong, and 3 times in 105 for a page that was read well) Mended notes don't count, so it goes away as they are fixed */
+  get hard() { const N = this.flat.filter(f => !f.m.r); return N.filter(f => !f.m.ok && f.m.sure < DOUBT).length > N.length * .235; }
   doubts() { return this.flat.filter(f => this.unsure(f)).map(f => f.m.n); }
   keep() { this.undos.push(JSON.stringify(this.score)); if (this.undos.length > 60) this.undos.shift(); }
   undo() { const s = this.undos.pop(); if (!s) return; this.score = JSON.parse(s); this.lay(); if (this.sel != null) this.sel = Math.min(this.sel, this.flat.length - 1); }

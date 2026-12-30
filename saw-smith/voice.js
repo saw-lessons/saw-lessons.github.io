@@ -32,7 +32,9 @@ class Apart {
     for (const m of tones) for (const h of [1, 2, 3]) { const f = 440 * 2 ** ((m - 69) / 12) * h; if (h > 1 && f > 5000) break; const w = 2 * Math.PI * f / this.rate, a = Math.sin(w) / 3, c = -2 * Math.cos(w), g = 1 / (1 + a), k = (1 - a) * g; for (let twice = 0; twice < 2; twice++) { let p = 0, q = 0, r = 0, s = 0; for (let i = 0; i < n; i++) { const x = y[i], v = g * (x + c * p + q) - g * c * r - k * s; q = p; p = x; s = r; r = v; y[i] = v; } } }
     /* how loud each is, without the rumble of the room */ const N = n - (n >> 2), up = Math.exp(-2 * Math.PI * 300 / this.rate), loud = b => { let h = 0, p = b[0], s = 0; for (let i = 0; i < n; i++) { h = up * (h + b[i] - p); p = b[i]; if (i >= n - N) s += h * h; } return s; }, all = loud(buf), rest = loud(y); this.left = Math.sqrt(rest / N); this.own = Math.sqrt(Math.max(0, all - rest) / N); return y;
   }
-  real(m, tones, top) { return m != null && tones.length && m > (top ?? Math.min(...tones) - 5) && this.left < this.own * .25 ? null : m; }
+  /* how loud the person is against the game's own tune */
+  get over() { return this.own > 1e-6 ? this.left / this.own : 9; }
+  real(m, tones, top) { return m != null && tones.length && (this.left < this.own * .006 /* only what the notes leave behind as they slide */ || m > (top ?? Math.min(...tones) - 5) && this.left < this.own * .25) ? null : m; }
 }
 /* hears when a new word starts: the voice comes in after a gap or a dip. It can't tell which word */
 class Talk {

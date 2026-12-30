@@ -29,7 +29,9 @@ details{border-top:1px solid var(--line)}summary{cursor:pointer;font-weight:700;
 main{padding-bottom:12px}
 @media(min-width:700px){.pics{height:240px}}
 :focus-visible{outline:3px solid var(--link);outline-offset:2px}header :focus-visible,#holds :focus-visible{outline-color:#fff}
-</style></head><body><script src="../topbar.js"></script>
+</style><style>/* reading aloud: Pause and Stop stay in reach at the bottom */
+#talkBar{position:fixed;left:0;right:0;bottom:0;z-index:97;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));background:#15181a;box-shadow:0 -2px 0 #3b4248;box-sizing:border-box}#talkBar[hidden]{display:none}#talkBar button{margin:0!important;flex:1 1 0;width:auto!important;max-width:230px;min-height:48px!important;font-size:19px!important;padding:4px 10px!important;text-align:center;display:flex;align-items:center;justify-content:center}#talkBar p{flex:1 0 100%;margin:0;font-size:15px;line-height:1.25;color:#f1f3f4;text-align:center}
+body.talking{padding-bottom:70px}#talkBar button{font:700 19px/1.15 Barlow,"Segoe UI",sans-serif;border:0;border-radius:4px;color:#15181a;background:#dde3e6}#talkBar .main{background:#ffe49a}</style></head><body><script src="../topbar.js"></script>
 <header><h1>Hold the saw</h1><button id="pick" aria-expanded="false" aria-controls="holds">Pick a hold</button></header>
 <nav id="holds" aria-label="Ways to hold it"><a class="btn" href="#sit">Sit</a><a class="btn" href="#practise">Angle</a><a class="btn" href="#hook">Hook</a><a class="btn" href="#cello">Cello hold</a><a class="btn" href="#stand">Stand</a><a class="btn" href="#straps">Straps</a><a class="btn" href="#stands">Stands</a><a class="btn" href="#more">Other ways</a><p>Left-handed? Flip it all.</p><a class="btn wide" href="../index.html">Back to the course</a></nav>
 <main>
@@ -134,7 +136,27 @@ main{padding-bottom:12px}
 <script>{
 document.body.classList.add('js');
 const S=window.speechSynthesis,$=i=>document.getElementById(i),all=q=>document.querySelectorAll(q);let on=null;
-const stop=()=>{try{S.cancel()}catch(e){}if(on){on.textContent='Read it';on=null}};
+const lampOff=()=>{},lampOn=()=>{},talkQuiet=()=>{};
+/* reading aloud, a sentence at a time. Pause keeps the place itself: on a phone the browser's own pause can end the voice */
+let said=null,talk=null,talkN=0,talkT=0;
+const talkBits=t=>String(t).replace(/\s+/g,' ').trim().replace(/([.!?][\u201d\u2019")]*) (?=[^a-z ])/g,'$1\u0001').split('\u0001').reduce((L,x)=>{const p=L.at(-1);if(p!==undefined&&/(^|[ (])(p|pp|Mr|Mrs|Dr|St|No|vs)\.$/.test(p))L[L.length-1]=p+' '+x;else L.push(x);return L},[]).filter(x=>/[\p{L}\p{N}]/u.test(x));
+const talkBar=S&&(()=>{const E=(t,o)=>Object.assign(document.createElement(t),o),B=E('div',{id:'talkBar',hidden:true}),p=E('button',{type:'button',className:'main'}),s=E('button',{type:'button',className:'plate',textContent:'Stop'}),w=E('p',{hidden:true});B.setAttribute('role','group');B.setAttribute('aria-label','Reading aloud');p.onclick=()=>talk?.on?talkHold():talkGo(talk?.k||0);s.onclick=()=>hush();B.append(w,p,s);document.body.append(B);return {B,p,w}})();
+const talkFace=()=>{const T=talk,on=!!T&&(T.on||(document.body.dataset.at||'')===T.at);talkBar.B.hidden=!on;document.body.classList.toggle('talking',on);if(!T)return;said.textContent=T.on?'Stop':'Carry on';talkBar.p.textContent=T.on?'Pause':'Carry on';talkBar.w.hidden=!T.dumb;if(T.dumb)talkBar.w.textContent='Hear nothing? Turn the sound up. With no internet, the phone needs an English voice saved in its Text-to-speech settings.'};
+const talkCut=()=>{talkN++;clearTimeout(talkT);try{speechSynthesis.cancel()}catch(e){}};
+/* stop here, keep the place */
+const talkHold=()=>{if(!talk?.on)return;talkCut();talk.on=false;lampOff();talkFace()};
+const talkGo=k=>{const T=talk;if(!T)return;talkQuiet();talkCut();const n=talkN;T.k=k;T.on=true;T.dumb=false;T.i=-1;lampOn();talkFace();
+ const en=(speechSynthesis.getVoices?.()||[]).filter(v=>/^en/i.test(v.lang)&&v.localService),v=en.find(v=>/CA/.test(v.lang))||en[0],Q=T.q.slice(k);
+ talkT=setTimeout(()=>{if(n===talkN&&T.on){T.dumb=true;talkFace()}},7000);
+ try{if(speechSynthesis.paused)speechSynthesis.resume()}catch(e){}
+ Q.forEach(([t,i],j)=>{const u=new SpeechSynthesisUtterance(t);u.lang='en-CA';if(v)u.voice=v;u.rate=.95;
+  u.onstart=()=>{if(n!==talkN)return;clearTimeout(talkT);if(T.dumb){T.dumb=false;talkFace()}T.k=k+j;if(i!==T.i){T.i=i;T.each?.(i)}};
+  u.onend=()=>{if(n!==talkN)return;clearTimeout(talkT);if(j===Q.length-1)hush();else T.k=k+j+1};
+  u.onerror=e=>{if(n!==talkN)return;talkHold();if(!/^(interrupted|canceled)$/.test(e?.error)){T.dumb=true;talkFace()}};      /* a call, or another app's voice: the place stays. No voice at all: say why */
+  speechSynthesis.speak(u)})};
+const hush=()=>{talkCut();said=null;talk=null;lampOff();talkFace();for(const b of all('[data-read]'))b.textContent='Read it'};
+const voice=(b,lines,each)=>{if(said===b&&talk&&!talk.on){talkGo(talk.k);return}const was=said===b;hush();if(was||!('speechSynthesis'in window))return;const q=lines.flatMap((t,i)=>talkBits(t).map(x=>[x,i]));if(!q.length)return;said=b;b.textContent='Stop';talk={q,k:0,i:-1,on:false,each,at:document.body.dataset.at||''};talkGo(0)};
+const stop=()=>{if(S)hush()};
 const pick=$('pick'),holds=$('holds'),menu=y=>{holds.classList.toggle('on',y);pick.setAttribute('aria-expanded',y);pick.textContent=y?'Close':'Pick a hold'};
 pick.addEventListener('click',()=>menu(!holds.classList.contains('on')));
 for(const b of all('[data-open]')){b.setAttribute('aria-expanded','false');b.setAttribute('aria-controls',b.dataset.open);
@@ -142,10 +164,9 @@ for(const b of all('[data-open]')){b.setAttribute('aria-expanded','false');b.set
   for(const o of b.closest('section').querySelectorAll('[data-open]')){$(o.dataset.open).classList.remove('on');o.setAttribute('aria-expanded','false')}
   p.classList.toggle('on',y);b.setAttribute('aria-expanded',y);if(y)p.scrollIntoView({block:'nearest'})})}
 for(const b of all('[data-read]')){if(!S){b.hidden=true;continue}
- b.addEventListener('click',()=>{const was=on;stop();if(was===b)return;
-  const t=[...b.closest('section').querySelectorAll('h2,.pre,.do li,.warn,.more p')].map(e=>e.textContent.trim()).join('. ').replace(/([.?!])\./g,'$1');
-  try{const u=new SpeechSynthesisUtterance(t);u.lang='en-CA';u.rate=.95;u.onend=u.onerror=()=>{if(on===b)stop()};on=b;b.textContent='Stop';S.speak(u)}catch(e){stop()}})}
-addEventListener('pagehide',stop);
+ b.addEventListener('click',()=>{
+  voice(b,[...b.closest('section').querySelectorAll('h2,.pre,.do li,.warn,.more p')].map(e=>e.textContent.trim()).map(x=>/[.?!]$/.test(x)?x:x+'.'))})}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&S)talkHold()});addEventListener('pagehide',stop);
 const names=[...all('section')].map(s=>s.id);
 const show=()=>{let k=location.hash.slice(1);const cr=k==='credit';if(cr||k==='differ')k='more';if(!names.includes(k))k='sit';stop();menu(false);
  for(const s of all('section'))s.classList.toggle('on',s.id===k);
