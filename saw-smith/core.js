@@ -78,7 +78,10 @@ function seat(P, E, saw, {home = 0, letters = false, octaves = false, by = 0} = 
   /* the octave in which note m can be played, nearest to where it is. null when there's none */
   const fold = m => { for (const j of [0, -12, 12, -24, 24, -36, 36]) if (m + j >= lo && m + j <= hi) return m + j; return null; }, count = new Map(), tally = k => { let moved = 0, out = 0; for (const [m, n] of count) { const x = fold(m + k); if (x == null) out += n; else if (x !== m + k) moved += n; } return {k, moved, out}; }; for (const m of P) count.set(m, (count.get(m) || 0) + 1);
   const find = L => { for (const A of [E, P]) { const k = L.find(k => fits(A, k)); if (k != null) return k; } }, best = L => L.map(tally).reduce((a, b) => b.out < a.out || b.out === a.out && b.moved < a.moved ? b : a);
-  let k = octaves ? find(OCT) : [E, P].reduce((k, A) => k ?? OCT.find(k => fits(A, k)) ?? (letters ? null : ANY.find(k => fits(A, k))), null);
+  /* s = how far down the key moves, whatever the octave: as little as will do */
+  const near1 = A => { for (const s of [0, -1, -2, -3, -4, -5, -6, -7, -8, -9, -10, -11]) for (const o of OCT) if (ANY.includes(s + o) && fits(A, s + o)) return s + o; return null; };
+  /* the printed key in any octave comes first, also when only this part fits that way. Any octave counts, so then it's the music on the sheet, and it sounds like it */
+  let k = octaves ? find(OCT) : letters ? [E, P].reduce((k, A) => k ?? OCT.find(k => fits(A, k)), null) ?? null : find(OCT) ?? near1(E) ?? near1(P);
   if (k == null && letters) { const b = best(OCT); if (!b.out) k = b.k; else k = find(ANY); } k ??= best(octaves ? OCT : [...OCT, ...ANY]).k; k += by;
   const near = m => { const x = fold(m); if (x != null) return x; let y = m; while (y > hi) y -= 12; while (y + 12 <= hi) y += 12; return y; }; return {...tally(k), at: m => near(m + k), reach: m => fold(m + k) != null};
 }
@@ -126,11 +129,11 @@ const WOB = .3;      // seconds of wobble that make a long note count as wobbled
 /* how loud the tune plays along: 1 is as loud as in Watch and hear it */
 const SOFT = .55, LOUD = 1.67;
 class Run {
-  constructor({notes, home, bpm, rate = 1, mode = 'wait', by = 'saw', own = by === 'sing', wary = false, clock = null, over8 = 0, arrow = 0, count = 0, bar = 4}) {
+  constructor({notes, home, bpm, rate = 1, mode = 'wait', by = 'saw', own = by === 'sing', wary = false, clock = null, over8 = 0, tone8 = over8, arrow = 0, count = 0, bar = 4}) {
     this.clock = clock;      // for music: gives the beat the music is at. Without it the run keeps its own time
     this.home = home; this.by = by; this.cents = this.own = 0; this.finding = own ? new Hold(.5, 1) : null; this.easy = []; this.tried = 0; this.wary = wary; const wide = by === 'sing' ? 1.6 : WIDE, part = by === 'sing' ? .75 : .6;
     this.mode = mode; this.bps = this.pace = bpm * rate / 60;      /* pace stays, bps can change on the way in a song of your own */ this.ear = new Pitch(); this.sway = new Sway(by === 'sing' ? .14 : .07); this.end = notes.end; this.t = 0; this.streak = 0; this.best = 0; this.stuck = 0; this.quiet = 0; this.over = false; this.pos = mode === 'wait' ? -1.5 : -clamp(Math.round(4 * this.bps), 2, 4); /* the count before a round, right up to the first note. count = how far it counts before it says 1 again. Its 1 falls on the first beat of a bar, so a tune that starts just before a bar line comes in on the last numbers: 1 2 3, 1 2, Oh my DAR-ling. At least three beats. Three of four go once more round if they'd be over in under a second and a half */ this.lead = 0; this.count = count; if (count) { const first = this.lead = notes[0].t, short = n => n < 3 || n < Math.min(4, count) && n / this.bps < 1.49; let at = Math.floor(Math.ceil((first - .01) / bar) * bar) - count; while (short(Math.ceil(first - .01) - at)) at -= count; this.pos = at; } this.from = this.pos;
-    this.over8 = over8; this.arrow = arrow;      // how far the saw sounds above what's written, in half steps, and how often the arrows by the clef were tapped: up 1, down -1
+    this.tone8 = tone8; /* how far from what's written it sounds: always whole octaves, as near to the sheet's own pitch as it goes */ this.over8 = over8; this.arrow = arrow;      // how far the saw sounds above what's written, in half steps, and how far the arrows by the clef have moved it, in half steps
     const all = [...new Set(notes.map(n => n.s))], near = (s, way) => Math.min(...all.map(x => by === 'saw' ? mod((x - s) * way, 12) : (x - s) * way).filter(x => x > 0), 99);
     this.notes = notes.map((n, i) => { const sec = n.d / this.bps; return {...n, i, m: home + n.s, up: Math.min(wide, near(n.s, 1) * part), down: Math.min(wide, near(n.s, -1) * part), heat: 0, need: mode === 'wait' ? clamp(sec * .6, .12, 1.2) : clamp(sec * .25, .1, .35), at: null, real: null, wait: 0, swung: 0, state: ''}; });
     this.wavy = this.notes.some(n => n.wob);
@@ -148,17 +151,19 @@ class Run {
     this.finding = null; if (m != null) { const first = Math.round(m); this.cents = this.own = m - first; const sung = first; let home = this.home + first - this.notes[0].m; home = 60 + mod(home, 12); const k = home - this.home; this.home = home; for (const n of this.notes) n.m += k; this.oct = 12 * Math.round((sung - this.notes[0].m) / 12); } this.up = null; for (const n of this.notes) n.held = 0;
     if (this.mode === 'roll') this.pos = this.count ? this.from : this.notes[0].t - clamp(Math.round(4 * this.bps), 2, 4); this.found = true;
   }
-  /* the arrows by the clef: the whole tune one octave up or down, in the middle of playing. The tune playing along never comes down onto the pitch the person may still be playing */
-  octave(d) { this.arrow += d; this.home += 12 * d; for (const n of this.notes) { n.m += 12 * d; n.held = 0; } this.up = null; }
-  /* Keep rolling: the pitch at which the game plays note n along: an octave or more above the person, so the mic can tell the two apart (see Apart in voice.js). Only once a singer has settled on where the tune goes */
-  along(n) { const O = this.over8 + (this.oct || 0), least = this.by === 'say' ? 79 : 62; if (this.up == null) { this.up = 12; const low = Math.min(...this.notes.map(n => n.m)) + O - 12 * this.arrow; while (low + this.up < least) this.up += 12; this.up0 = this.up; this.up += 12 * Math.max(0, -this.arrow); } return n.m + this.own + O + this.up; }
+  /* the arrows by the clef: the whole tune d half steps up or down, in the middle of playing. The tune playing along never comes down onto the pitch the person may still be playing */
+  move(d) { this.arrow += d; this.home += d; for (const n of this.notes) { n.m += d; n.held = 0; } this.up = null; }
+  /* Keep rolling: the pitch at which the game plays note n along: for a voice an octave or more above the person, so the mic can tell the two apart (see Apart in voice.js). Only once a singer has settled on where the tune goes.
+     With a saw it sounds just as in Watch and hear it: out loud the mic hears it too, so there the phone's own notes count */
+  sounds(n) { return n.m + this.tone8 - (n.back || 0); }
+  along(n) { if (this.by === 'saw') return this.sounds(n); const O = this.over8 + (this.oct || 0), least = this.by === 'say' ? 79 : 62; if (this.up == null) { this.up = 12; const low = Math.min(...this.notes.map(n => n.m)) + O - this.arrow; while (low + this.up < least) this.up += 12; this.up0 = this.up; this.up += 12 * Math.floor(Math.max(0, -this.arrow) / 12); while (low + this.arrow + this.up < least) this.up += 12; } return n.m + this.own + O + this.up; }
   /* how long the tune holds note n, in beats. Before a leap of just that size it lets go early: its tone lies right on the note leaped to, and while it's in the room, that note is cut out of the mic with it */
-  hold(n) { if (n.held) return n.held; this.along(n); const s = this.bps, hides = [1, 2, 3].some(k => { const b = this.notes[n.i + k]; return b && (b.t - n.t - n.d) / s < .5 && [this.up, this.up0].some(u => Math.abs(n.m + u - b.m) < 1.5); }); return n.held = this.by !== 'say' && hides ? Math.max(n.d * .4, n.d - .45 * s) : n.d; }
+  hold(n) { if (this.by === 'saw') return n.d; if (n.held) return n.held; this.along(n); const s = this.bps, hides = [1, 2, 3].some(k => { const b = this.notes[n.i + k]; return b && (b.t - n.t - n.d) / s < .5 && [this.up, this.up0].some(u => Math.abs(n.m + u - b.m) < 1.5); }); return n.held = this.by !== 'say' && hides ? Math.max(n.d * .4, n.d - .45 * s) : n.d; }
   /* the tune playing along is soft, and sings out from a note that's hit properly until one is missed. A close one changes nothing, because it may have been its neighbour.
      over = how loud the person comes in, against the tune: it only gets so loud that a quiet singer doesn't drown in it. With headphones on there's no tune in the mic, so then it goes all the way */
   swell(done, over = 9) { for (const n of done) if (n.state !== 'hit') this.lift = SOFT; else if (this.by === 'say' || n.how !== 'close') { const was = this.lift ?? SOFT, to = clamp(was * over / .25, 1, LOUD); this.lift = was > SOFT ? Math.max(was, (was + to) / 2) /* it never sinks while the notes are hit, or it would sound like doing worse */ : 1; } return this.lift ?? SOFT; }
   /* the pitches the speaker is still making now, or was a moment ago: the sound takes a while to get out and back in */
-  tones() { if (this.finding) return []; const P = this.pos, a = P - .7 * this.bps, b = P + .1 * this.bps; return [...new Set(this.notes.filter(n => (n.t < b || !n.i) && n.t + this.hold(n) > a).map(n => this.along(n)))]; }
+  tones() { if (this.finding || this.by === 'saw') return []; const P = this.pos, a = P - .7 * this.bps, b = P + .1 * this.bps; return [...new Set(this.notes.filter(n => (n.t < b || !n.i) && n.t + this.hold(n) > a).map(n => this.along(n)))]; }
   in(p, n) { const m = this.near(p, n), more = this.by === 'sing' && this.mode === 'wait' ? clamp((n.wait - 3) * .25, 0, 1.2) : 0; return m != null && m - n.m <= n.up + more && n.m - m <= n.down + more; }      // singing at your own pace: after three seconds of trying, the window slowly opens, so nobody gets stuck
   /* the way the pitch travels: flat on each note, then an easy slide that lands on the next one just as it starts */
   way(pos) {
