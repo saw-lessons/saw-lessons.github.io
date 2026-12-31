@@ -10,7 +10,7 @@
 #read ul{margin:8px 0 0;padding-left:22px}#read li{margin-bottom:6px;font-size:18px}
 #allTunes{min-height:48px;margin-bottom:4px}#songs .goal{color:var(--spark)}#songs .on .goal{color:var(--ink)}
 #tvOwn{margin:0;padding:10px 10px 0;font-weight:700;max-width:none}#clips{padding:8px 10px 0}
-#keyRow{display:grid;grid-template-columns:1fr auto 1fr 1.5fr;gap:6px;align-items:center;padding:0 10px 10px}#keyRow b{min-width:4.6em;text-align:center}#keyRow button{min-height:48px;padding:6px 4px}
+#keyRow{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center;padding:0 10px 10px}#keyRow b{min-width:4.6em;text-align:center}#keyRow button{min-height:48px;padding:6px 4px}
 .sawloop .pip.mini.up{top:52px}
 .pcOnly{display:inline}
 @media(max-width:760px){.pcOnly{display:none}#lit{min-height:50px;padding:3px 8px;gap:2px 10px}#litSing{font-size:34px}#litName{font-size:32px}#litWhere{font-size:15px}#meter{padding:0 8px 4px}#meter.nmSlot{margin-top:4px}#keyRow{padding:4px 8px 8px}#keyRow button{font-size:16px}

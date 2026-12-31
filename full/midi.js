@@ -24,13 +24,16 @@ function readMidi(buf) {
   }
   const T = tracks.filter(x => x.notes.length > 3); return {bpm: bpm || 120, first: Math.min(...T.map(x => x.notes[0].t)), tracks: T};
 }
-/* one note at a time, on a quarter-beat grid. by = .5 or 2 for a file written in double or half time */
+/* one note at a time. Each beat lands on the plainest grid that keeps all its notes: quarters of a beat, then thirds, sixths and finer. by = .5 or 2 for a file written in double or half time */
 function topLine(N, by = 1) {
-  const q = x => Math.round(x * by * 4) / 4, out = [];
-  for (const n of N.map(n => ({t: q(n.t), d: Math.max(.25, q(n.t + n.d) - q(n.t)), m: n.m})).sort((a, b) => a.t - b.t || b.m - a.m)) {
+  const S = N.map(n => ({t: n.t * by, e: (n.t + n.d) * by, m: n.m})).sort((a, b) => a.t - b.t || b.m - a.m), beats = new Map(), grid = new Map();
+  for (const {t} of S) { const b = Math.floor(t + .03); if (!beats.has(b)) beats.set(b, []); const L = beats.get(b); if (!L.length || t - L.at(-1) > .04) L.push(t); }      // closer than that is a chord
+  for (const [b, L] of beats) grid.set(b, [4, 3, 6, 8, 12, 24].find(g => new Set(L.map(t => Math.round(t * g))).size === L.length && L.every(t => Math.abs(Math.round(t * g) / g - t) < .06)) || 24);
+  const q = t => { const g = grid.get(Math.floor(t + .03)) || 4; return Math.round(t * g) / g; }, out = [];
+  for (const n of S.map(n => { const t = q(n.t), g = grid.get(Math.floor(n.t + .03)); return {t, d: Math.max(1 / g, q(n.e) - t), m: n.m}; }).sort((a, b) => a.t - b.t || b.m - a.m)) {
     const l = out.at(-1);
-    if (l && n.t === l.t) continue;                                   // the lower note of a chord
-    if (l && n.t < l.t + l.d) { if (n.m < l.m && n.t + n.d <= l.t + l.d) continue; l.d = n.t - l.t; }   // a lower note under a long one
+    if (l && n.t - l.t < .001) continue;                              // the lower note of a chord
+    if (l && n.t < l.t + l.d - .001) { if (n.m < l.m && n.t + n.d <= l.t + l.d + .001) continue; l.d = n.t - l.t; }   // a lower note under a long one
     out.push(n);
   }
   return out;
